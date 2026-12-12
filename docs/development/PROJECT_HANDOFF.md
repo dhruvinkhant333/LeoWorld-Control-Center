@@ -18,8 +18,7 @@
 | Repo Foundation & CI | **Added (uncommitted)** | Product/Architecture/Development docs, GitHub workflows, templates, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `AGENTS.md` |
 | `v0.4` – `v1.0` | **Planned** | Independent service/privacy profiles, universal `ServerProfile` + `ServerAdapter`, Gameplay Studio/Builder Mode, MSMP, multi-server ops |
 
-## 3. Remaining Publication Blockers Requiring Owner Decision
+## 3. Publication State & Remaining Release Gates
 
-1. **Release Version & Tagging Decision:** `v0.3.0` remains under review with `pyproject.toml` / `__init__.py` still aligned to verified `0.2.0` baseline until release acceptance.
-2. **GitHub Remote & Metadata Placeholders:** Replace `OWNER/LeoWorld-Control-Center` in `.github/ISSUE_TEMPLATE/config.yml` and add `<url type="homepage">` / `<developer>` in `packaging/org.leoworld.ControlCenter.metainfo.xml` once the final GitHub namespace is established.
-3. **Commit & Publish Authorization:** Export remains uninitialized (`0` commits inside `~/Projects/LeoWorld-Control-Center-Public`) pending explicit owner approval to initialize, commit, create GitHub repo, and push.
+1. **Public Repository Published (`main`):** Initial sanitized snapshot published under `https://github.com/dhruvinkhant333/LeoWorld-Control-Center` with completed `.github/ISSUE_TEMPLATE/config.yml`, `SECURITY.md`, and AppStream metadata (`org.leoworld.ControlCenter.metainfo.xml`).
+2. **Release Version & Tagging Decision:** `v0.3.0` remains under review with `pyproject.toml` / `__init__.py` still aligned to verified `0.2.0` baseline until explicit owner release acceptance.

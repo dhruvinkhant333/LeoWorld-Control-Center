@@ -51,7 +51,7 @@ LeoWorld Control Center monitors and safely manages an existing `systemd --user`
 On Fedora Linux (reusing system-installed `python3-pyside6` in a venv):
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/dhruvinkhant333/LeoWorld-Control-Center.git
 cd LeoWorld-Control-Center
 python3 -m venv --system-site-packages .venv
 source .venv/bin/activate

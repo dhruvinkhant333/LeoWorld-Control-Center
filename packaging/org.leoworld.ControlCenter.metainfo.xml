@@ -3,7 +3,11 @@
   <id>org.leoworld.ControlCenter</id>
   <metadata_license>FSFAP</metadata_license>
   <project_license>Apache-2.0</project_license>
-  <!-- <url type="homepage"> and <developer> pending GitHub repository creation -->
+  <url type="homepage">https://github.com/dhruvinkhant333/LeoWorld-Control-Center</url>
+  <developer id="org.leoworld">
+    <name>LeoWorld Control Center Contributors</name>
+  </developer>
+  <content_rating type="oars-1.1" />
   <name>LeoWorld Control Center</name>
   <summary>Native Fedora KDE control center for the LeoWorld Minecraft server</summary>
   <description>
