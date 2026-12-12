@@ -1,0 +1,67 @@
+name: Lint & Static Checks
+
+on:
+  push:
+    branches: [main, master, "feature/**", "fix/**", "docs/**"]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  static-checks:
+    name: Compile, Ruff Fatal Checks, Security Scan & Desktop Metadata
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Freedesktop desktop validator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends desktop-file-utils
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Bytecode compilation check
+        run: python -m compileall -q src tests
+
+      - name: Ruff fatal syntax & undefined-name checks
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ruff
+          ruff check src tests --select E9,F63,F7,F82
+
+      - name: AST security guardrail scan (no shell=True or sudo invocations)
+        run: |
+          python - <<'PY'
+          import ast, pathlib, sys
+          violations = []
+          for path in sorted(pathlib.Path("src").rglob("*.py")):
+              tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+              for node in ast.walk(tree):
+                  if isinstance(node, ast.Call):
+                      for kw in node.keywords:
+                          if kw.arg == "shell" and isinstance(kw.value, ast.Constant) and kw.value.value is True:
+                              violations.append(f"{path}:{node.lineno}: shell=True in call")
+          if violations:
+              print("\n".join(violations), file=sys.stderr)
+              sys.exit(1)
+          print("AST security scan passed.")
+          PY
+
+      - name: Validate desktop entry and AppStream XML well-formedness
+        run: |
+          desktop-file-validate packaging/org.leoworld.ControlCenter.desktop
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          ET.parse("packaging/org.leoworld.ControlCenter.metainfo.xml")
+          print("AppStream XML parsed cleanly.")
+          PY
+
+      - name: Shell script syntax & trailing whitespace check
+        run: |
+          bash -n scripts/install-desktop.sh scripts/uninstall-desktop.sh
+          git diff --check

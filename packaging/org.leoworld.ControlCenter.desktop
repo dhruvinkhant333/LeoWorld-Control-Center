@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=LeoWorld Control Center
+GenericName=Minecraft Server Control Center
+Comment=Manage and monitor the LeoWorld Minecraft systemd service and host diagnostics
+Exec=leoworld-cc
+Icon=org.leoworld.ControlCenter
+Terminal=false
+Categories=System;Monitor;
+Keywords=minecraft;leoworld;systemd;server;backups;tailscale;
+StartupNotify=true
+StartupWMClass=org.leoworld.ControlCenter
+SingleMainWindow=true

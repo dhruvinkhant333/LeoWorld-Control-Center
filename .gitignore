@@ -1,0 +1,54 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Packaging & generated build artifacts
+dist/
+build/
+wheels/
+*.whl
+*.egg-info/
+.eggs/
+
+# Temporary logs & runtime files
+*.log
+logs/
+*.tmp
+
+# Local settings & secrets (never commit)
+settings.json
+*.local.json
+*auth*.json
+.env
+.env.*
+*.pem
+*.key
+*.crt
+perf_history*.jsonl
+*.jsonl
+*.db
+*.sqlite*
+
+# Test / editor artifacts
+.coverage.*
+junit.xml
+.DS_Store
+.vscode/
+.idea/
+
+# Editor / manual backup copies
+*.bak
+*.bak.*
+*.bak-*
+*.orig
+*~
