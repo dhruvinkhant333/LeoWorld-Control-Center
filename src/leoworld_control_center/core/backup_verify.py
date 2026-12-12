@@ -1,8 +1,9 @@
 import json
 import os
-from pathlib import Path
 import shlex
 import stat
+import threading
+from pathlib import Path
 
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
 
@@ -1041,26 +1042,37 @@ class _BackupVerifyRunnable(QRunnable):
         self,
         generation: int,
         entries: tuple[BackupEntry, ...],
+        cancel_event: threading.Event,
         signals: _VerificationWorkerSignals,
     ):
         super().__init__()
         self._generation = generation
         self._entries = entries
+        self._cancel_event = cancel_event
         self._signals = signals
         self.setAutoDelete(True)
 
     def run(self) -> None:
         results: dict[str, BackupVerificationResult] = {}
-        for entry in self._entries:
-            results[entry.path] = verify_backup_snapshot(
-                Path(entry.path),
-                backup_name=entry.name,
-                size_bytes=entry.size_bytes,
-            )
         try:
-            self._signals.finished.emit(self._generation, results)
-        except RuntimeError:
-            pass
+            for entry in self._entries:
+                if self._cancel_event.is_set():
+                    results = {}
+                    break
+                res = verify_backup_snapshot(
+                    Path(entry.path),
+                    backup_name=entry.name,
+                    size_bytes=entry.size_bytes,
+                )
+                if self._cancel_event.is_set():
+                    results = {}
+                    break
+                results[entry.path] = res
+        finally:
+            try:
+                self._signals.finished.emit(self._generation, results)
+            except RuntimeError:
+                pass
 
 
 class BackupVerificationService(QObject):
@@ -1071,7 +1083,9 @@ class BackupVerificationService(QObject):
     def __init__(self, parent: QObject | None = None):
         super().__init__(parent)
         self._generation = 0
+        self._shutting_down = False
         self._active_generations: set[int] = set()
+        self._cancel_events: dict[int, threading.Event] = {}
         self._signals = _VerificationWorkerSignals(self)
         self._signals.finished.connect(self._on_worker_finished)
         self._pool = QThreadPool(self)
@@ -1080,6 +1094,10 @@ class BackupVerificationService(QObject):
     @property
     def has_running_tasks(self) -> bool:
         return bool(self._active_generations)
+
+    def _cancel_active_tasks(self) -> None:
+        for ev in self._cancel_events.values():
+            ev.set()
 
     def verify_entries(
         self, entries: tuple[BackupEntry, ...] | list[BackupEntry]
@@ -1098,7 +1116,10 @@ class BackupVerificationService(QObject):
         self, entries: tuple[BackupEntry, ...] | list[BackupEntry]
     ) -> None:
         """Verify backup snapshots on a dedicated background thread without blocking UI."""
+        if self._shutting_down:
+            return
         entry_tuple = tuple(entries)
+        self._cancel_active_tasks()
         self._generation += 1
         gen = self._generation
         if not entry_tuple:
@@ -1106,8 +1127,12 @@ class BackupVerificationService(QObject):
             self.verifications_received.emit({})
             return
 
+        cancel_event = threading.Event()
+        self._cancel_events[gen] = cancel_event
         self._active_generations.add(gen)
-        self._pool.start(_BackupVerifyRunnable(gen, entry_tuple, self._signals))
+        self._pool.start(
+            _BackupVerifyRunnable(gen, entry_tuple, cancel_event, self._signals)
+        )
 
     def _on_worker_finished(
         self,
@@ -1115,11 +1140,20 @@ class BackupVerificationService(QObject):
         results: dict[str, BackupVerificationResult],
     ) -> None:
         self._active_generations.discard(generation)
-        if generation == self._generation:
+        cancel_event = self._cancel_events.pop(generation, None)
+        cancelled = cancel_event.is_set() if cancel_event is not None else False
+        if (
+            not self._shutting_down
+            and not cancelled
+            and generation == self._generation
+        ):
             self.verifications_received.emit(results)
 
     def cleanup(self) -> None:
+        self._shutting_down = True
         self._generation += 1
+        self._cancel_active_tasks()
         self._pool.clear()
-        self._pool.waitForDone(2000)
-        self._active_generations.clear()
+        if self._pool.waitForDone(2000):
+            self._active_generations.clear()
+            self._cancel_events.clear()

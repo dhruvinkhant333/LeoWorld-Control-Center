@@ -1,7 +1,10 @@
 import builtins
 import json
+import threading
+import time
 from pathlib import Path
 
+from PySide6.QtCore import QCoreApplication
 from PySide6.QtWidgets import QApplication
 
 from leoworld_control_center.core.backup_verify import (
@@ -491,3 +494,119 @@ def test_audit_ui_clears_stale_state_when_backup_or_storage_unavailable(tmp_path
     assert window.backups_page.verify_badge.text() == "None"
     assert window.restore_page.preflight_kv._values["space"].text().startswith("— free")
     window.close()
+
+
+def test_async_backup_verification_rapid_calls_empty_and_shutdown(
+    tmp_path, monkeypatch
+):
+    _app = QApplication.instance() or QApplication([])
+    snap1 = _create_complete_snapshot(tmp_path / "backups" / "snap-1")
+    snap2 = _create_complete_snapshot(tmp_path / "backups" / "snap-2")
+    entry1 = BackupEntry(
+        name="snap-1",
+        category="Daily",
+        path=str(snap1),
+        timestamp_display="2026-12-11 01:00:00",
+        sort_timestamp=1.0,
+        size_bytes=1024,
+        has_world_level=True,
+    )
+    entry2 = BackupEntry(
+        name="snap-2",
+        category="Daily",
+        path=str(snap2),
+        timestamp_display="2026-12-12 01:00:00",
+        sort_timestamp=2.0,
+        size_bytes=1024,
+        has_world_level=True,
+    )
+
+    from leoworld_control_center.core import backup_verify as bv_mod
+
+    orig_verify = bv_mod.verify_backup_snapshot
+    started_first = threading.Event()
+    release_first = threading.Event()
+    visited = []
+
+    def slow_verify(path: Path, backup_name=None, size_bytes=None):
+        visited.append(path.name)
+        if path.name == "snap-1" and not started_first.is_set():
+            started_first.set()
+            release_first.wait(timeout=2.0)
+        return orig_verify(path, backup_name=backup_name, size_bytes=size_bytes)
+
+    monkeypatch.setattr(bv_mod, "verify_backup_snapshot", slow_verify)
+
+    # 1. Rapid repeated calls drop stale first generation and deliver only latest
+    svc = BackupVerificationService()
+    received = []
+    svc.verifications_received.connect(received.append)
+
+    svc.verify_entries_async((entry1, entry2))
+    assert started_first.wait(timeout=2.0)
+    assert svc.has_running_tasks is True
+    svc.verify_entries_async((entry2,))
+    release_first.set()
+
+    deadline = time.monotonic() + 3.0
+    while len(received) < 1 and time.monotonic() < deadline:
+        QCoreApplication.processEvents()
+        time.sleep(0.01)
+
+    # Allow any remaining queued signals to flush
+    for _ in range(5):
+        QCoreApplication.processEvents()
+        time.sleep(0.01)
+
+    assert len(received) == 1
+    assert list(received[0].keys()) == [entry2.path]
+    assert svc.has_running_tasks is False
+
+    # 2. Empty input emits {} immediately and ignores prior cancelled work
+    started_first.clear()
+    release_first.clear()
+    received.clear()
+    svc.verify_entries_async((entry1, entry2))
+    assert started_first.wait(timeout=2.0)
+    svc.verify_entries_async(())
+    assert received == [{}]
+    release_first.set()
+    svc._pool.waitForDone(2000)
+    QCoreApplication.processEvents()
+    assert received == [{}]
+    svc.cleanup()
+
+    # 3. Cleanup while a multi-entry task is running cancels cooperatively without late emit
+    started_first.clear()
+    release_first.clear()
+    visited.clear()
+    svc2 = BackupVerificationService()
+    received2 = []
+    svc2.verifications_received.connect(received2.append)
+    svc2.verify_entries_async((entry1, entry2))
+    assert started_first.wait(timeout=2.0)
+    release_first.set()
+    svc2.cleanup()
+    QCoreApplication.processEvents()
+    assert received2 == []
+    assert svc2.has_running_tasks is False
+
+    # 4. MainWindow.closeEvent blocks while backup_verifier.has_running_tasks is True, then closes when idle
+    from unittest.mock import Mock
+
+    win = MainWindow(
+        settings_manager=SettingsManager(config_path=tmp_path / "s.json"),
+        auto_start=False,
+    )
+    monkeypatch.setattr(
+        type(win.backup_verifier), "has_running_tasks", property(lambda _s: True)
+    )
+    assert win.close() is False
+
+    monkeypatch.setattr(
+        type(win.backup_verifier), "has_running_tasks", property(lambda _s: False)
+    )
+    cleanup_spy = Mock(wraps=win.backup_verifier.cleanup)
+    monkeypatch.setattr(win.backup_verifier, "cleanup", cleanup_spy)
+    assert win.close() is True
+    cleanup_spy.assert_called_once()

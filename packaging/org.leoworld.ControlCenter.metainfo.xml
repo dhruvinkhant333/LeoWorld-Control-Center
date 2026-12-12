@@ -2,12 +2,11 @@
 <component type="desktop-application">
   <id>org.leoworld.ControlCenter</id>
   <metadata_license>FSFAP</metadata_license>
-  <project_license>Apache-2.0</project_license>
+  <project_license>MIT</project_license>
   <url type="homepage">https://github.com/dhruvinkhant333/LeoWorld-Control-Center</url>
   <developer id="org.leoworld">
-    <name>LeoWorld Control Center Contributors</name>
+    <name>LeoWorld</name>
   </developer>
-  <content_rating type="oars-1.1" />
   <name>LeoWorld Control Center</name>
   <summary>Native Fedora KDE control center for the LeoWorld Minecraft server</summary>
   <description>
@@ -25,7 +24,13 @@
     <category>System</category>
     <category>Monitor</category>
   </categories>
+  <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.3.0" date="2026-12-12">
+      <description>
+        <p>Prepared v0.3.0 release: read-only remote-access posture diagnostics, player &amp; offline-UUID visibility, performance history sparklines with overload alerts, async backup structural verification &amp; restore preflight, and deduplicated desktop notifications.</p>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-11">
       <description>
         <p>Desktop integration, enhanced server/backup diagnostics, and private remote-access architecture design.</p>

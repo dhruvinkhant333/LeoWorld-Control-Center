@@ -1,6 +1,6 @@
-from dataclasses import dataclass
 import re
-from typing import Callable
+from collections.abc import Callable
+from dataclasses import dataclass
 
 from PySide6.QtCore import QObject, QProcess, QTimer
 

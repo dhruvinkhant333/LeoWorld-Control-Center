@@ -1,5 +1,7 @@
 from unittest.mock import Mock
 
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from leoworld_control_center import __version__
@@ -205,5 +207,108 @@ def test_ui_pages_use_canonical_version(tmp_path):
     assert "0.1.0" not in restore_banner
     assert "0.1.0" not in restore_action
     assert "0.1.0" not in console_banner
+
+    window.close()
+
+
+def test_accessibility_metadata_and_keyboard_shortcuts(tmp_path, monkeypatch):
+    _app = QApplication.instance() or QApplication([])
+    settings_mgr = SettingsManager(config_path=tmp_path / "settings.json")
+    window = MainWindow(settings_manager=settings_mgr, auto_start=False)
+    monkeypatch.setattr(window.logs, "fetch_history", lambda limit=500: True)
+    monkeypatch.setattr(window.logs, "start_follow", lambda initial_lines=0: True)
+
+    # 1. Sidebar focus policy & accessibility metadata
+    for key, _label, _desc in NAV_ITEMS:
+        btn = window.sidebar.button_for(key)
+        assert btn is not None
+        assert btn.focusPolicy() == Qt.FocusPolicy.StrongFocus
+        assert btn.accessibleName().strip()
+        assert btn.accessibleDescription().strip()
+
+    # 2. Alt+1..Alt+0 shortcuts map to all pages and Ctrl+R / F5 map to refresh_all
+    shortcut_seqs = {sc.key().toString(QKeySequence.SequenceFormat.PortableText): sc for sc in window._shortcuts}
+    for idx, (key, _label, _desc) in enumerate(NAV_ITEMS, start=1):
+        seq = f"Alt+{idx}" if idx <= 9 else "Alt+0"
+        assert seq in shortcut_seqs
+        shortcut_seqs[seq].activated.emit()
+        assert window.stack.currentWidget() is window._pages[key]
+
+    refresh_calls = []
+    monkeypatch.setattr(window.systemd, "refresh_server", lambda *a, **kw: refresh_calls.append("server"))
+    monkeypatch.setattr(window.systemd, "refresh_backup_timer", lambda *a, **kw: refresh_calls.append("timer"))
+    monkeypatch.setattr(window.systemd, "refresh_backup_service", lambda *a, **kw: refresh_calls.append("backup_svc"))
+    monkeypatch.setattr(window.backup_service, "refresh_inventory", lambda *a, **kw: refresh_calls.append("backup_inv"))
+    monkeypatch.setattr(window.storage_service, "refresh", lambda *a, **kw: refresh_calls.append("storage"))
+    monkeypatch.setattr(window.network_service, "refresh", lambda *a, **kw: refresh_calls.append("network"))
+    monkeypatch.setattr(window.player_service, "refresh", lambda *a, **kw: refresh_calls.append("players"))
+    monkeypatch.setattr(
+        "leoworld_control_center.ui.main_window.read_server_config",
+        lambda: window._server_config,
+    )
+    assert "Ctrl+R" in shortcut_seqs
+    assert "F5" in shortcut_seqs
+    shortcut_seqs["Ctrl+R"].activated.emit()
+    assert "server" in refresh_calls and "network" in refresh_calls
+    refresh_calls.clear()
+    shortcut_seqs["F5"].activated.emit()
+    assert "server" in refresh_calls and "storage" in refresh_calls
+
+    # 3. Interactive controls across Stage 5 audited pages have accessible names and descriptions
+    widgets = [
+        window.overview_page.refresh_button,
+        window.overview_page.start_button,
+        window.overview_page.stop_button,
+        window.overview_page.restart_button,
+        window.overview_page.alerts_table,
+        window.overview_page.clear_alerts_button,
+        window.server_page.refresh_button,
+        window.server_page.start_button,
+        window.server_page.stop_button,
+        window.server_page.restart_button,
+        window.console_page.follow_button,
+        window.console_page.pause_button,
+        window.console_page.reload_button,
+        window.console_page.scroll_bottom_button,
+        window.console_page.clear_button,
+        window.console_page.search_input,
+        window.console_page.log_output,
+        window.storage_page.refresh_button,
+        window.storage_page.usage_bar,
+        window.backups_page.verify_button,
+        window.backups_page.refresh_button,
+        window.backups_page.table,
+        window.backups_page.runs_table,
+        window.restore_page.refresh_button,
+        window.restore_page.table,
+        window.restore_page.preflight_table,
+        window.restore_page.instructions_edit,
+        window.restore_page.ack_checkbox,
+        window.restore_page.copy_button,
+        window.settings_page.theme_combo,
+        window.settings_page.refresh_combo,
+        window.settings_page.log_limit_combo,
+        window.settings_page.auto_follow_check,
+        window.settings_page.wrap_lines_check,
+        window.settings_page.owner_username_edit,
+        window.settings_page.reset_button,
+        window.settings_page.perf_limit_combo,
+        window.settings_page.cpu_warn_combo,
+        window.settings_page.cpu_crit_combo,
+        window.settings_page.mem_warn_combo,
+        window.settings_page.mem_crit_combo,
+        window.settings_page.sustained_combo,
+        window.settings_page.notifications_enabled_check,
+        window.settings_page.tray_icon_enabled_check,
+        window.settings_page.notif_cooldown_combo,
+        window.settings_page.notify_server_crash_check,
+        window.settings_page.notify_backup_failure_check,
+        window.settings_page.notify_low_disk_check,
+        window.settings_page.notify_exposure_check,
+        window.settings_page.notify_overload_check,
+    ]
+    for w in widgets:
+        assert w.accessibleName().strip(), f"Missing accessibleName on {w!r}"
+        assert w.accessibleDescription().strip(), f"Missing accessibleDescription on {w!r}"
 
     window.close()

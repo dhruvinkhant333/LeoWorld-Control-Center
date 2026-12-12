@@ -26,24 +26,24 @@ from leoworld_control_center.models.players import (
     PlayerInventory,
 )
 from leoworld_control_center.models.server_status import ServerProcessHealth
-from leoworld_control_center.models.settings import AppSettings, DEFAULT_OWNER_USERNAME
+from leoworld_control_center.models.settings import DEFAULT_OWNER_USERNAME, AppSettings
 from leoworld_control_center.ui.main_window import MainWindow
 
 
 def _cfg(tmp_path: Path, **overrides) -> ServerConfigInfo:
-    defaults = dict(
-        server_dir=str(tmp_path),
-        properties_path=str(tmp_path / "server.properties"),
-        exists=True,
-        server_ip="127.0.0.1",
-        server_port="25565",
-        online_mode=False,
-        max_players="5",
-        whitelist=False,
-        enforce_whitelist=False,
-        enable_status=True,
-        hide_online_players=False,
-    )
+    defaults = {
+        "server_dir": str(tmp_path),
+        "properties_path": str(tmp_path / "server.properties"),
+        "exists": True,
+        "server_ip": "127.0.0.1",
+        "server_port": "25565",
+        "online_mode": False,
+        "max_players": "5",
+        "whitelist": False,
+        "enforce_whitelist": False,
+        "enable_status": True,
+        "hide_online_players": False,
+    }
     defaults.update(overrides)
     return ServerConfigInfo(**defaults)
 
@@ -158,16 +158,16 @@ def test_uuid_mismatch_and_malformed_json_handled_safely(tmp_path):
 
 
 def test_parse_sanitized_journal_sessions_strips_ips_and_ignores_auth_or_chat():
-    journal = "\n".join([
-        "2026-12-11T21:33:36+05:30 mc-host java[1]: [21:33:36] [Server thread/INFO]: Starting minecraft server version 26.4",
-        "2026-12-11T21:34:00+05:30 mc-host java[1]: [21:34:00] [Server thread/INFO]: OldPlayer[/127.0.0.1:1111] logged in with entity id 1 at (0, 64, 0)",
-        "2026-12-11T21:35:00+05:30 mc-host java[1]: [21:35:00] [Server thread/INFO]: Starting minecraft server version 26.4",
-        "2026-12-11T21:36:00+05:30 mc-host java[2]: [21:36:00] [Server thread/INFO]: PlayerOne[/127.0.0.1:58774] logged in with entity id 425 at (64.7, 68.0, 23.7)",
-        "2026-12-11T21:36:01+05:30 mc-host java[2]: [21:36:01] [Server thread/INFO]: PlayerOne issued server command: /login mysecretpassword",
-        "2026-12-11T21:36:02+05:30 mc-host java[2]: [21:36:02] [Server thread/INFO]: <PlayerOne> FakePlayer joined the game",
-        "2026-12-11T21:36:05+05:30 mc-host java[2]: [21:36:05] [Server thread/INFO]: System chat: Friend_1 joined the game",
-        "2026-12-11T21:37:00+05:30 mc-host java[2]: [21:37:00] [Server thread/INFO]: Friend_1 lost connection: Disconnected",
-    ])
+    journal = (
+        "2026-12-11T21:33:36+05:30 mc-host java[1]: [21:33:36] [Server thread/INFO]: Starting minecraft server version 26.4\n"
+        "2026-12-11T21:34:00+05:30 mc-host java[1]: [21:34:00] [Server thread/INFO]: OldPlayer[/127.0.0.1:1111] logged in with entity id 1 at (0, 64, 0)\n"
+        "2026-12-11T21:35:00+05:30 mc-host java[1]: [21:35:00] [Server thread/INFO]: Starting minecraft server version 26.4\n"
+        "2026-12-11T21:36:00+05:30 mc-host java[2]: [21:36:00] [Server thread/INFO]: PlayerOne[/127.0.0.1:58774] logged in with entity id 425 at (64.7, 68.0, 23.7)\n"
+        "2026-12-11T21:36:01+05:30 mc-host java[2]: [21:36:01] [Server thread/INFO]: PlayerOne issued server command: /login mysecretpassword\n"
+        "2026-12-11T21:36:02+05:30 mc-host java[2]: [21:36:02] [Server thread/INFO]: <PlayerOne> FakePlayer joined the game\n"
+        "2026-12-11T21:36:05+05:30 mc-host java[2]: [21:36:05] [Server thread/INFO]: System chat: Friend_1 joined the game\n"
+        "2026-12-11T21:37:00+05:30 mc-host java[2]: [21:37:00] [Server thread/INFO]: Friend_1 lost connection: Disconnected"
+    )
     sessions = parse_sanitized_journal_sessions(journal)
     assert [p.name for p in sessions] == ["PlayerOne"]
     assert sessions[0].uuid == "9fcfeca6-a915-30ca-b4d5-90473e8e3017"

@@ -1,13 +1,13 @@
+import re
+import time
 from collections import deque
 from datetime import datetime
-import time
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtGui import QAction, QIcon
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon, QWidget
 
 from leoworld_control_center.core.backup import LOW_DISK_THRESHOLD_BYTES
-from leoworld_control_center.core.process import redact_sensitive_text
 from leoworld_control_center.models.backup_status import (
     BackupInventory,
     BackupServiceStatus,
@@ -30,15 +30,30 @@ from leoworld_control_center.models.performance import (
 from leoworld_control_center.models.server_status import ServerStatus
 
 MAX_ALERT_HISTORY = 100
+DEFAULT_INTENTIONAL_STOP_SECONDS = 240.0
+EPHEMERAL_TRAY_HIDE_MS = 6500
+
+_REDACT_PATTERNS = (
+    re.compile(r"(?i)(?<![\w/])/(?:login|register|changepassword|changepass)(?:\s+[^;|\r\n]+)"),
+    re.compile(r"(?i)tskey-[A-Za-z0-9_-]+"),
+    re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+"),
+    re.compile(r"(?i)offline-utils(?:-auth)?\.json\b"),
+    re.compile(r"""(?i)\bpassphrase\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^,;|\r\n]+)"""),
+    re.compile(r"""(?i)\b(?:password|secret|token|api[-_]?key)\s*[:=]\s*(?:"[^"]*"|'[^']*'|\S+)"""),
+)
 
 
 def sanitize_alert_text(text: str) -> str:
     """Ensure alert titles/messages never expose credentials, tokens, or auth commands."""
-    cleaned = redact_sensitive_text(
-        text,
-        collapse_whitespace=True,
-        redact_auth_filenames=True,
-    )
+    raw_lines = (text or "").splitlines()
+    redacted_lines: list[str] = []
+    for line in raw_lines:
+        cleaned_line = " ".join(line.split())
+        for pattern in _REDACT_PATTERNS:
+            cleaned_line = pattern.sub("[redacted]", cleaned_line)
+        if cleaned_line:
+            redacted_lines.append(cleaned_line)
+    cleaned = " ".join(redacted_lines)
     return cleaned[:240]
 
 
@@ -65,8 +80,15 @@ class NotificationService(QObject):
         self._last_notified_at: dict[str, float] = {}
         self._last_server_state: str | None = None
         self._intentional_stop_until: float = 0.0
+        self._intentional_stop_pending: bool = False
+        self._last_failed_backup_sig: str | None = None
+        self._last_failed_backup_run_sig: str | None = None
         self._tray: QSystemTrayIcon | None = None
+        self._tray_menu: QMenu | None = None
         self._notify_tray: QSystemTrayIcon | None = None
+        self._notify_hide_timer = QTimer(self)
+        self._notify_hide_timer.setSingleShot(True)
+        self._notify_hide_timer.timeout.connect(self._hide_notify_tray)
         self._tray_available_override: bool | None = None
 
     @property
@@ -89,7 +111,7 @@ class NotificationService(QObject):
             return self._tray_available_override
         try:
             return QSystemTrayIcon.isSystemTrayAvailable()
-        except Exception:
+        except (RuntimeError, OSError, TypeError, AttributeError):
             return False
 
     def configure(
@@ -106,12 +128,17 @@ class NotificationService(QObject):
     def _sync_tray(self, tray_parent: QWidget | None = None) -> None:
         want_tray = self._prefs.tray_icon_enabled and self._is_tray_available()
         if want_tray:
+            self._notify_hide_timer.stop()
+            if self._notify_tray is not None:
+                self._notify_tray.hide()
+                self._notify_tray.deleteLater()
+                self._notify_tray = None
             if self._tray is None:
                 tray = QSystemTrayIcon(tray_parent or self.parent())
                 if not self._icon.isNull():
                     tray.setIcon(self._icon)
                 tray.setToolTip("LeoWorld Control Center")
-                menu = QMenu()
+                menu = QMenu(tray_parent)
                 open_act = QAction("Open Control Center", menu)
                 open_act.triggered.connect(self.activate_window_requested.emit)
                 refresh_act = QAction("Refresh Status", menu)
@@ -125,6 +152,7 @@ class NotificationService(QObject):
                 tray.setContextMenu(menu)
                 tray.activated.connect(self._on_tray_activated)
                 self._tray = tray
+                self._tray_menu = menu
             if not self._icon.isNull():
                 self._tray.setIcon(self._icon)
             self._tray.show()
@@ -138,18 +166,44 @@ class NotificationService(QObject):
         ):
             self.activate_window_requested.emit()
 
-    def teardown_tray(self) -> None:
-        if self._tray is not None:
-            self._tray.hide()
-            self._tray = None
+    def _hide_notify_tray(self) -> None:
         if self._notify_tray is not None:
             self._notify_tray.hide()
+
+    def teardown_tray(self) -> None:
+        self._notify_hide_timer.stop()
+        if self._tray is not None:
+            self._tray.hide()
+            self._tray.setContextMenu(None)
+            self._tray.deleteLater()
+            self._tray = None
+        if self._tray_menu is not None:
+            self._tray_menu.close()
+            self._tray_menu.clear()
+            self._tray_menu.deleteLater()
+            self._tray_menu = None
+        if self._notify_tray is not None:
+            self._notify_tray.hide()
+            self._notify_tray.deleteLater()
             self._notify_tray = None
 
-    def mark_intentional_server_action(self, action: str, duration_seconds: float = 30.0) -> None:
+    def mark_intentional_server_action(
+        self,
+        action: str,
+        duration_seconds: float = DEFAULT_INTENTIONAL_STOP_SECONDS,
+    ) -> None:
         """Suppress unexpected-stop notifications during confirmed user stop/restart."""
         if action in {"stop", "restart"}:
             self._intentional_stop_until = time.monotonic() + max(5.0, duration_seconds)
+
+    def set_intentional_operation_pending(self, pending: bool, grace_seconds: float = 10.0) -> None:
+        """Track active stop/restart systemd verification so slow shutdowns do not false-alert."""
+        self._intentional_stop_pending = pending
+        if not pending and self._intentional_stop_until > 0.0:
+            self._intentional_stop_until = min(
+                self._intentional_stop_until,
+                time.monotonic() + max(0.0, grace_seconds),
+            )
 
     def clear_history(self) -> None:
         self._history.clear()
@@ -205,6 +259,7 @@ class NotificationService(QObject):
         ephemeral = False
         if tray is None:
             try:
+                self._notify_hide_timer.stop()
                 if self._notify_tray is None:
                     self._notify_tray = QSystemTrayIcon(self)
                 tray = self._notify_tray
@@ -212,7 +267,7 @@ class NotificationService(QObject):
                     tray.setIcon(self._icon)
                 tray.show()
                 ephemeral = True
-            except Exception:
+            except (RuntimeError, OSError, TypeError, AttributeError):
                 return
 
         if not tray.supportsMessages():
@@ -232,9 +287,9 @@ class NotificationService(QObject):
                 icon_map.get(event.severity, QSystemTrayIcon.MessageIcon.Information),
                 6000,
             )
-        except Exception:
-            pass
-        finally:
+            if ephemeral:
+                self._notify_hide_timer.start(EPHEMERAL_TRAY_HIDE_MS)
+        except (RuntimeError, OSError, TypeError, AttributeError):
             if ephemeral:
                 tray.hide()
 
@@ -245,13 +300,15 @@ class NotificationService(QObject):
 
         if cur in {"active", "activating", "reloading"}:
             self._clear_condition("server:crash")
+            if not self._intentional_stop_pending and cur == "active":
+                self._intentional_stop_until = 0.0
             return None
 
         if not self._prefs.notify_server_crash:
             return None
 
         now = time.monotonic()
-        intentional = now <= self._intentional_stop_until
+        intentional = self._intentional_stop_pending or (now <= self._intentional_stop_until)
 
         if cur == "failed":
             if self._can_emit("server:crash"):
@@ -266,16 +323,21 @@ class NotificationService(QObject):
                     message=detail,
                     source_page="server",
                 )
-        elif prev == "active" and cur == "inactive" and not intentional:
-            if self._can_emit("server:crash"):
-                return self._emit_alert(
-                    event_key="server:crash",
-                    category="server",
-                    severity="warning",
-                    title="Minecraft Server Stopped Unexpectedly",
-                    message="leoworld-26.4.service transitioned from active to inactive.",
-                    source_page="server",
-                )
+        elif (
+            prev == "active"
+            and cur == "inactive"
+            and not intentional
+            and self._can_emit("server:crash")
+        ):
+            unit = status.unit_name or "Minecraft server unit"
+            return self._emit_alert(
+                event_key="server:crash",
+                category="server",
+                severity="warning",
+                title="Minecraft Server Stopped Unexpectedly",
+                message=f"{unit} transitioned from active to inactive.",
+                source_page="server",
+            )
         return None
 
     def evaluate_backup_service(self, service: BackupServiceStatus) -> AlertEvent | None:
@@ -286,43 +348,55 @@ class NotificationService(QObject):
         )
         if not failed:
             self._clear_condition("backup:failed")
+            self._last_failed_backup_sig = None
             return None
 
         if not self._prefs.notify_backup_failure:
             return None
 
         sig = f"{service.last_execution}|{service.exec_main_status}|{service.result}"
-        prev_sig = getattr(self, "_last_failed_backup_sig", None)
-        if sig != prev_sig:
+        if sig != self._last_failed_backup_sig:
             self._clear_condition("backup:failed")
             self._last_failed_backup_sig = sig
         if self._can_emit("backup:failed"):
+            unit = service.unit_name or "Backup service"
             return self._emit_alert(
                 event_key="backup:failed",
                 category="backup",
                 severity="critical",
                 title="Automated Backup Failed",
-                message="Backup service reported a failure — check the Backups page.",
+                message=f"{unit} reported a failure — check the Backups page.",
                 source_page="backups",
             )
         return None
 
     def evaluate_backup_inventory(self, inventory: BackupInventory) -> AlertEvent | None:
-        if inventory.recent_runs:
-            latest = inventory.recent_runs[0]
-            if latest.status == "Failed":
-                if self._prefs.notify_backup_failure and self._can_emit("backup:run_failed"):
-                    return self._emit_alert(
-                        event_key="backup:run_failed",
-                        category="backup",
-                        severity="critical",
-                        title="Backup Run Reported Error",
-                        message="Latest leoworld-backup run did not complete cleanly — inspect Backups.",
-                        source_page="backups",
-                    )
+        if not inventory.recent_runs:
+            self._clear_condition("backup:run_failed")
+            self._last_failed_backup_run_sig = None
+            return None
+
+        latest = inventory.recent_runs[0]
+        if latest.status == "Failed":
+            if not self._prefs.notify_backup_failure:
                 return None
-            else:
+            sig = f"{latest.timestamp}|{latest.status}|{latest.summary}"
+            if sig != self._last_failed_backup_run_sig:
                 self._clear_condition("backup:run_failed")
+                self._last_failed_backup_run_sig = sig
+            if self._can_emit("backup:run_failed"):
+                return self._emit_alert(
+                    event_key="backup:run_failed",
+                    category="backup",
+                    severity="critical",
+                    title="Backup Run Reported Error",
+                    message="Latest backup run did not complete cleanly — inspect Backups.",
+                    source_page="backups",
+                )
+            return None
+
+        self._clear_condition("backup:run_failed")
+        self._last_failed_backup_run_sig = None
         return None
 
     def evaluate_disk_space(
@@ -412,7 +486,7 @@ class NotificationService(QObject):
                 title="Server Resource Overload",
                 message=incident.summary,
                 source_page="performance",
-                timestamp=incident.started_at,
+                timestamp=incident.updated_at or incident.started_at,
             )
         return None
 

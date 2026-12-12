@@ -26,6 +26,7 @@ def test_parse_value_with_equals():
 
 def test_command_succeeded_requires_normal_exit():
     from PySide6.QtCore import QProcess
+
     from leoworld_control_center.core.systemd import command_succeeded
 
     assert command_succeeded(
@@ -41,6 +42,7 @@ def test_command_succeeded_requires_normal_exit():
 
 def test_failed_to_start_cleans_up_process(tmp_path, monkeypatch):
     from PySide6.QtCore import QCoreApplication, QEventLoop, QTimer
+
     from leoworld_control_center.core.systemd import SystemdClient
 
     app = QCoreApplication.instance() or QCoreApplication([])
@@ -186,6 +188,7 @@ def test_verification_timeout_reports_unverified_outcome(monkeypatch):
 
 def test_command_success_starts_state_verification(monkeypatch):
     from PySide6.QtCore import QProcess
+
     from leoworld_control_center.core.systemd import (
         START_VERIFY_TIMEOUT_MS,
         SystemdClient,
@@ -217,6 +220,7 @@ def test_command_success_starts_state_verification(monkeypatch):
 
 def test_command_failure_finishes_operation(monkeypatch):
     from PySide6.QtCore import QProcess
+
     from leoworld_control_center.core.systemd import SystemdClient
 
     client = SystemdClient()

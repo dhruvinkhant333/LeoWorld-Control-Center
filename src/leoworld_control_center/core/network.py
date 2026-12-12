@@ -138,8 +138,10 @@ def assess_remote_reachability(
     if hosts and all(_is_loopback_host(host) for host in hosts):
         return (
             False,
-            "Bound to loopback only (127.0.0.1); local connections work, "
-            "but remote Tailscale peers cannot reach port 25565 directly.",
+            (
+                "Bound to loopback only (127.0.0.1); local connections work, "
+                "but remote Tailscale peers cannot reach port 25565 directly."
+            ),
         )
 
     if any(
@@ -149,8 +151,10 @@ def assess_remote_reachability(
         if tailscale_running:
             return (
                 True,
-                "Listening on non-loopback interface; remote Tailscale reachability "
-                "depends on firewall rules and tailnet ACLs.",
+                (
+                    "Listening on non-loopback interface; remote Tailscale reachability "
+                    "depends on firewall rules and tailnet ACLs."
+                ),
             )
         return (
             False,
@@ -411,9 +415,8 @@ def port_allowed_by_firewalld(
             continue
         if "-" in port_part:
             start_s, end_s = port_part.split("-", 1)
-            if start_s.isdigit() and end_s.isdigit():
-                if int(start_s) <= port <= int(end_s):
-                    return True
+            if start_s.isdigit() and end_s.isdigit() and int(start_s) <= port <= int(end_s):
+                return True
         elif port_part.isdigit() and int(port_part) == port:
             return True
     return False
@@ -427,7 +430,7 @@ def parse_firewalld_zones(output: str) -> tuple[str, str]:
     zones: list[str] = []
     current_zone = ""
     for line in lines:
-        if line.startswith("interfaces:") or line.startswith("sources:"):
+        if line.startswith(("interfaces:", "sources:")):
             if current_zone:
                 detail = line.split(":", 1)[1].strip()
                 zones.append(f"{current_zone} ({detail})" if detail else current_zone)

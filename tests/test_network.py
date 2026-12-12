@@ -27,7 +27,7 @@ def test_parse_tailscale_status_json_strips_secrets():
         "DNSName": "mc-host.example.ts.net.",
         "OS": "linux",
         "Online": true,
-        "Relay": "derp-1",
+        "Relay": "hkg",
         "Addrs": ["203.0.113.5:41641"]
       },
       "Peer": {
@@ -50,7 +50,7 @@ def test_parse_tailscale_status_json_strips_secrets():
     assert parsed["self_dns_name"] == "mc-host.example.ts.net"
     assert parsed["tailscale_ips"] == ("100.64.0.10", "fd00::10")
     assert parsed["online"] is True
-    assert parsed["relay"] == "derp-1"
+    assert parsed["relay"] == "hkg"
 
     # Verify secrets/WAN addresses are never retained in parsed output
     serialized = repr(parsed)

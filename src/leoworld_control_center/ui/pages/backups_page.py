@@ -66,6 +66,10 @@ class BackupsPage(BasePage):
         self.header.add_action(self.verify_button)
 
         self.refresh_button = QPushButton("Refresh")
+        self.refresh_button.setAccessibleName("Refresh backup status and inventory")
+        self.refresh_button.setAccessibleDescription(
+            "Reload backup timer, backup service, and snapshot directory inventory."
+        )
         self.refresh_button.clicked.connect(self.refresh_requested.emit)
         self.header.add_action(self.refresh_button)
 
@@ -150,6 +154,9 @@ class BackupsPage(BasePage):
             ],
         )
         self.table.setAccessibleName("Backup inventory table")
+        self.table.setAccessibleDescription(
+            "Read-only list of discovered backup snapshots; select a row to view structural checks."
+        )
         self.table.setMinimumHeight(210)
         self.table.itemSelectionChanged.connect(self._on_selection_changed)
         self.inventory_card.body_layout.addWidget(self.table)
@@ -177,6 +184,10 @@ class BackupsPage(BasePage):
         configure_readonly_table(
             self.runs_table,
             ["Timestamp", "Status", "Reported Size", "Summary"],
+        )
+        self.runs_table.setAccessibleName("Backup service history table")
+        self.runs_table.setAccessibleDescription(
+            "Read-only history of recent automated backup service executions from systemd journal."
         )
         self.runs_table.setMinimumHeight(170)
         self.runs_card.body_layout.addWidget(self.runs_table)

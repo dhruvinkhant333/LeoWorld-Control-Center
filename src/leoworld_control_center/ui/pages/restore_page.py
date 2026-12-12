@@ -31,7 +31,6 @@ from leoworld_control_center.ui.pages.backups_page import verification_label_and
 from leoworld_control_center.ui.pages.base import BasePage
 from leoworld_control_center.ui.pages.helpers import configure_readonly_table
 
-
 _UNSET = object()
 
 
@@ -56,6 +55,10 @@ class RestorePage(BasePage):
         self._dest_available_bytes: int | None = None
 
         self.refresh_button = QPushButton("Refresh")
+        self.refresh_button.setAccessibleName("Refresh restore snapshots")
+        self.refresh_button.setAccessibleDescription(
+            "Reload backup inventory and re-evaluate restore preflight checks."
+        )
         self.refresh_button.clicked.connect(self.refresh_requested.emit)
         self.header.add_action(self.refresh_button)
 
@@ -76,6 +79,9 @@ class RestorePage(BasePage):
             ["Backup Name", "Category", "Timestamp", "Size", "Structure Check"],
         )
         self.table.setAccessibleName("Restore snapshot list")
+        self.table.setAccessibleDescription(
+            "Read-only list of backup snapshots available for restore preflight inspection."
+        )
         self.table.setMinimumHeight(180)
         self.table.itemSelectionChanged.connect(self._on_selection_changed)
         list_card.body_layout.addWidget(self.table)
@@ -113,6 +119,9 @@ class RestorePage(BasePage):
             ["Preflight Check", "Status", "Details"],
         )
         self.preflight_table.setAccessibleName("Restore preflight checklist table")
+        self.preflight_table.setAccessibleDescription(
+            "Read-only safety checklist verifying snapshot integrity, stopped server, free port, disk space, and collisions."
+        )
         self.preflight_table.setMinimumHeight(190)
         self.preflight_card.body_layout.addWidget(self.preflight_table)
         self.page_layout.addWidget(self.preflight_card)
@@ -123,15 +132,25 @@ class RestorePage(BasePage):
         self.instructions_edit.setReadOnly(True)
         self.instructions_edit.setMinimumHeight(170)
         self.instructions_edit.setAccessibleName("Manual recovery commands")
+        self.instructions_edit.setAccessibleDescription(
+            "Non-destructive shell-quoted CLI commands for manual offline recovery."
+        )
         self.instructions_card.body_layout.addWidget(self.instructions_edit)
 
         instr_actions = QHBoxLayout()
         self.ack_checkbox = QCheckBox(
             "I have reviewed these manual recovery steps (never overwrite existing world in place)"
         )
+        self.ack_checkbox.setAccessibleName("Acknowledge manual recovery steps")
+        self.ack_checkbox.setAccessibleDescription(
+            "Confirm that you have reviewed the non-destructive manual recovery steps."
+        )
         self.ack_checkbox.toggled.connect(self._refresh_preflight)
         self.copy_button = QPushButton("Copy Recovery Steps")
         self.copy_button.setAccessibleName("Copy manual recovery steps")
+        self.copy_button.setAccessibleDescription(
+            "Copy the manual recovery shell commands to the system clipboard."
+        )
         self.copy_button.clicked.connect(self._copy_instructions)
         instr_actions.addWidget(self.ack_checkbox, 1)
         instr_actions.addWidget(self.copy_button)

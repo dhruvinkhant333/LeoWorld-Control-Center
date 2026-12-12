@@ -56,16 +56,28 @@ class SettingsPage(BasePage):
         form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
 
         self.theme_combo = QComboBox()
+        self.theme_combo.setAccessibleName("Application theme")
+        self.theme_combo.setAccessibleDescription(
+            "Select the dark color theme used across LeoWorld Control Center."
+        )
         for key in VALID_THEMES:
             self.theme_combo.addItem(THEMES[key].label, key)
         self.theme_combo.currentIndexChanged.connect(self._emit_settings)
 
         self.refresh_combo = QComboBox()
+        self.refresh_combo.setAccessibleName("Status refresh interval")
+        self.refresh_combo.setAccessibleDescription(
+            "Select how frequently background diagnostics refresh automatically."
+        )
         for seconds in VALID_REFRESH_INTERVALS:
             self.refresh_combo.addItem(f"Every {seconds} seconds", seconds)
         self.refresh_combo.currentIndexChanged.connect(self._emit_settings)
 
         self.log_limit_combo = QComboBox()
+        self.log_limit_combo.setAccessibleName("Log buffer limit")
+        self.log_limit_combo.setAccessibleDescription(
+            "Maximum number of journal lines buffered in the Live Console viewer."
+        )
         for limit in VALID_LOG_LIMITS:
             self.log_limit_combo.addItem(f"{limit} lines", limit)
         self.log_limit_combo.currentIndexChanged.connect(self._emit_settings)
@@ -73,10 +85,18 @@ class SettingsPage(BasePage):
         self.auto_follow_check = QCheckBox(
             "Automatically start live follow when opening Live Console"
         )
+        self.auto_follow_check.setAccessibleName("Auto-follow Live Console")
+        self.auto_follow_check.setAccessibleDescription(
+            "Start streaming new journal lines automatically when opening the Live Console page."
+        )
         self.auto_follow_check.toggled.connect(self._emit_settings)
 
         self.wrap_lines_check = QCheckBox(
             "Wrap long log lines in Live Console"
+        )
+        self.wrap_lines_check.setAccessibleName("Wrap Live Console log lines")
+        self.wrap_lines_check.setAccessibleDescription(
+            "Wrap long log lines to fit the Live Console viewport width."
         )
         self.wrap_lines_check.toggled.connect(self._emit_settings)
 
@@ -98,6 +118,10 @@ class SettingsPage(BasePage):
 
         actions = QHBoxLayout()
         self.reset_button = QPushButton("Reset to Defaults")
+        self.reset_button.setAccessibleName("Reset preferences to defaults")
+        self.reset_button.setAccessibleDescription(
+            "Restore all local application preferences to their default values."
+        )
         self.reset_button.clicked.connect(self.reset_requested.emit)
         actions.addWidget(self.reset_button)
         actions.addStretch()
@@ -111,31 +135,55 @@ class SettingsPage(BasePage):
         perf_form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
 
         self.perf_limit_combo = QComboBox()
+        self.perf_limit_combo.setAccessibleName("Performance history retention")
+        self.perf_limit_combo.setAccessibleDescription(
+            "Maximum number of performance telemetry samples retained locally."
+        )
         for count in VALID_PERF_HISTORY_LIMITS:
             self.perf_limit_combo.addItem(f"{count} samples (bounded)", count)
         self.perf_limit_combo.currentIndexChanged.connect(self._emit_settings)
 
         self.cpu_warn_combo = QComboBox()
+        self.cpu_warn_combo.setAccessibleName("CPU warning threshold")
+        self.cpu_warn_combo.setAccessibleDescription(
+            "CPU usage percentage that triggers an elevated overload warning when sustained."
+        )
         for pct in VALID_CPU_WARN_THRESHOLDS:
             self.cpu_warn_combo.addItem(f"{pct}%", pct)
         self.cpu_warn_combo.currentIndexChanged.connect(self._emit_settings)
 
         self.cpu_crit_combo = QComboBox()
+        self.cpu_crit_combo.setAccessibleName("CPU critical threshold")
+        self.cpu_crit_combo.setAccessibleDescription(
+            "CPU usage percentage that triggers a critical overload alert when sustained."
+        )
         for pct in VALID_CPU_CRIT_THRESHOLDS:
             self.cpu_crit_combo.addItem(f"{pct}%", pct)
         self.cpu_crit_combo.currentIndexChanged.connect(self._emit_settings)
 
         self.mem_warn_combo = QComboBox()
+        self.mem_warn_combo.setAccessibleName("Memory warning threshold")
+        self.mem_warn_combo.setAccessibleDescription(
+            "Memory usage in MiB that triggers an elevated overload warning when sustained."
+        )
         for mib in VALID_MEM_WARN_MIB:
             self.mem_warn_combo.addItem(f"{mib} MiB", mib)
         self.mem_warn_combo.currentIndexChanged.connect(self._emit_settings)
 
         self.mem_crit_combo = QComboBox()
+        self.mem_crit_combo.setAccessibleName("Memory critical threshold")
+        self.mem_crit_combo.setAccessibleDescription(
+            "Memory usage in MiB that triggers a critical overload alert when sustained."
+        )
         for mib in VALID_MEM_CRIT_MIB:
             self.mem_crit_combo.addItem(f"{mib} MiB", mib)
         self.mem_crit_combo.currentIndexChanged.connect(self._emit_settings)
 
         self.sustained_combo = QComboBox()
+        self.sustained_combo.setAccessibleName("Sustained overload window")
+        self.sustained_combo.setAccessibleDescription(
+            "Number of consecutive threshold-breaching samples required before raising an overload incident."
+        )
         for count in VALID_SUSTAINED_SAMPLES:
             self.sustained_combo.addItem(f"{count} consecutive samples", count)
         self.sustained_combo.currentIndexChanged.connect(self._emit_settings)
@@ -159,16 +207,25 @@ class SettingsPage(BasePage):
             "Enable deduplicated KDE desktop notifications for critical alerts"
         )
         self.notifications_enabled_check.setAccessibleName("Enable desktop notifications")
+        self.notifications_enabled_check.setAccessibleDescription(
+            "Emit deduplicated desktop notifications via the system tray when supported."
+        )
         self.notifications_enabled_check.toggled.connect(self._emit_settings)
 
         self.tray_icon_enabled_check = QCheckBox(
             "Show system tray icon when supported by the desktop session"
         )
         self.tray_icon_enabled_check.setAccessibleName("Show system tray icon")
+        self.tray_icon_enabled_check.setAccessibleDescription(
+            "Display a persistent system tray icon with quick actions when supported."
+        )
         self.tray_icon_enabled_check.toggled.connect(self._emit_settings)
 
         self.notif_cooldown_combo = QComboBox()
         self.notif_cooldown_combo.setAccessibleName("Alert cooldown window")
+        self.notif_cooldown_combo.setAccessibleDescription(
+            "Minimum interval before repeating an active alert notification."
+        )
         for sec in VALID_NOTIFICATION_COOLDOWNS:
             label = f"{sec // 60} minute(s)" if sec >= 60 else f"{sec} seconds"
             self.notif_cooldown_combo.addItem(label, sec)
@@ -177,25 +234,45 @@ class SettingsPage(BasePage):
         self.notify_server_crash_check = QCheckBox(
             "Unexpected server stop or failed systemd state"
         )
+        self.notify_server_crash_check.setAccessibleName("Notify on unexpected server stop or failure")
+        self.notify_server_crash_check.setAccessibleDescription(
+            "Emit alerts when the managed server enters a failed state or stops unexpectedly."
+        )
         self.notify_server_crash_check.toggled.connect(self._emit_settings)
 
         self.notify_backup_failure_check = QCheckBox(
             "Automated backup failures"
+        )
+        self.notify_backup_failure_check.setAccessibleName("Notify on backup failure")
+        self.notify_backup_failure_check.setAccessibleDescription(
+            "Emit alerts when the automated backup service or backup run reports an error."
         )
         self.notify_backup_failure_check.toggled.connect(self._emit_settings)
 
         self.notify_low_disk_check = QCheckBox(
             "Low disk space warnings (< 5 GiB free)"
         )
+        self.notify_low_disk_check.setAccessibleName("Notify on low disk space")
+        self.notify_low_disk_check.setAccessibleDescription(
+            "Emit alerts when free space on monitored storage drops below 5 GiB."
+        )
         self.notify_low_disk_check.toggled.connect(self._emit_settings)
 
         self.notify_exposure_check = QCheckBox(
             "Tailscale Funnel or non-loopback LAN exposure alerts"
         )
+        self.notify_exposure_check.setAccessibleName("Notify on network exposure")
+        self.notify_exposure_check.setAccessibleDescription(
+            "Emit alerts when public Tailscale Funnel or non-loopback server binds are detected."
+        )
         self.notify_exposure_check.toggled.connect(self._emit_settings)
 
         self.notify_overload_check = QCheckBox(
             "Sustained CPU / memory overload incidents"
+        )
+        self.notify_overload_check.setAccessibleName("Notify on resource overload")
+        self.notify_overload_check.setAccessibleDescription(
+            "Emit alerts when sustained CPU or memory overload incidents occur."
         )
         self.notify_overload_check.toggled.connect(self._emit_settings)
 

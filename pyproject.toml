@@ -4,15 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "leoworld-control-center"
-version = "0.2.0"
+version = "0.3.0"
 description = "Native desktop management application for LeoWorld Minecraft server"
 readme = "README.md"
-license = "Apache-2.0"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = ["PySide6>=6.6"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/dhruvinkhant333/LeoWorld-Control-Center"
+Repository = "https://github.com/dhruvinkhant333/LeoWorld-Control-Center"
+Issues = "https://github.com/dhruvinkhant333/LeoWorld-Control-Center/issues"
 
 [project.scripts]
 leoworld-cc = "leoworld_control_center.app:main"

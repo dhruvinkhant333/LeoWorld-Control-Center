@@ -469,7 +469,8 @@ class MainWindow(QMainWindow):
         self.performance_page.update_performance(snapshot)
         if (
             hasattr(self, "notification_service")
-            and snapshot.overall_severity == OverloadSeverity.NORMAL
+            and snapshot.overall_severity
+            in {OverloadSeverity.NORMAL, OverloadSeverity.RECOVERED}
         ):
             self.notification_service.clear_overload_conditions()
 
@@ -487,7 +488,8 @@ class MainWindow(QMainWindow):
             self.overview_page.update_alerts(alerts)
 
     def _quit_from_tray(self) -> None:
-        self.close()
+        if not self.close():
+            return
         app = QApplication.instance()
         if app is not None:
             app.quit()
@@ -627,7 +629,12 @@ class MainWindow(QMainWindow):
 
         if hasattr(self, "notification_service"):
             self.notification_service.mark_intentional_server_action(action)
-        self.systemd.control_server(action)
+            if action in {"stop", "restart"}:
+                self.notification_service.set_intentional_operation_pending(True)
+        if not self.systemd.control_server(action) and hasattr(
+            self, "notification_service"
+        ):
+            self.notification_service.set_intentional_operation_pending(False)
 
     def _update_control_buttons(self) -> None:
         enabled = not self._operation_busy
@@ -647,6 +654,8 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(message)
         elif state in {"completed", "failed"}:
             self._operation_busy = False
+            if hasattr(self, "notification_service"):
+                self.notification_service.set_intentional_operation_pending(False)
             self._update_control_buttons()
             self.statusBar().showMessage(message)
         elif state == "rejected":
@@ -757,6 +766,11 @@ class MainWindow(QMainWindow):
             "has_running_processes",
             False,
         )
+        verifier_busy = getattr(
+            getattr(self, "backup_verifier", None),
+            "has_running_tasks",
+            False,
+        )
 
         if (
             self.systemd.operation_pending
@@ -765,9 +779,10 @@ class MainWindow(QMainWindow):
             or storage_busy
             or network_busy
             or player_busy
+            or verifier_busy
         ):
             self.statusBar().showMessage(
-                "Please wait for background commands to finish before closing."
+                "Please wait for background tasks to finish before closing."
             )
             event.ignore()
             return

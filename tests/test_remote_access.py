@@ -22,50 +22,50 @@ from leoworld_control_center.ui.main_window import MainWindow
 
 
 def _base_network(**overrides) -> NetworkStatus:
-    defaults = dict(
-        tailscale_installed=True,
-        tailscale_running=True,
-        tailscale_version="1.106.4",
-        backend_state="Running",
-        tun_active=True,
-        self_hostname="mc-host",
-        self_dns_name="mc-host.example.ts.net",
-        self_os="linux",
-        tailscale_ips=("100.64.0.10", "fd00::10"),
-        online=True,
-        relay="derp-2",
-        peers=(),
-        server_listening=True,
-        server_bind_addresses=("127.0.0.1:25565",),
-        server_port=25565,
-        serve_status=TailscaleServeStatus(
+    defaults = {
+        "tailscale_installed": True,
+        "tailscale_running": True,
+        "tailscale_version": "1.106.4",
+        "backend_state": "Running",
+        "tun_active": True,
+        "self_hostname": "mc-host",
+        "self_dns_name": "mc-host.example.ts.net",
+        "self_os": "linux",
+        "tailscale_ips": ("100.64.0.10", "fd00::10"),
+        "online": True,
+        "relay": "bom",
+        "peers": (),
+        "server_listening": True,
+        "server_bind_addresses": ("127.0.0.1:25565",),
+        "server_port": 25565,
+        "serve_status": TailscaleServeStatus(
             inspected=True,
             configured=False,
             summary="Not configured",
         ),
-        tailscale_serve_configured=False,
-        tailscale_serve_summary="Not configured",
-        firewall_state="running",
-        firewall_zone_summary="FedoraWorkstation (eth0)",
-        firewall_open_ports=("1025-65535/tcp", "1025-65535/udp"),
-    )
+        "tailscale_serve_configured": False,
+        "tailscale_serve_summary": "Not configured",
+        "firewall_state": "running",
+        "firewall_zone_summary": "FedoraWorkstation (eth0)",
+        "firewall_open_ports": ("1025-65535/tcp", "1025-65535/udp"),
+    }
     defaults.update(overrides)
     return NetworkStatus(**defaults)
 
 
 def _base_config(**overrides) -> ServerConfigInfo:
-    defaults = dict(
-        server_dir="/tmp/server",
-        properties_path="/tmp/server/server.properties",
-        exists=True,
-        server_ip="127.0.0.1",
-        server_port="25565",
-        online_mode=False,
-        max_players="5",
-        whitelist=False,
-        enforce_whitelist=False,
-        enable_status=True,
-    )
+    defaults = {
+        "server_dir": "/tmp/server",
+        "properties_path": "/tmp/server/server.properties",
+        "exists": True,
+        "server_ip": "127.0.0.1",
+        "server_port": "25565",
+        "online_mode": False,
+        "max_players": "5",
+        "whitelist": False,
+        "enforce_whitelist": False,
+        "enable_status": True,
+    }
     defaults.update(overrides)
     return ServerConfigInfo(**defaults)
 
@@ -445,19 +445,7 @@ def test_network_service_missing_tailscale_binary(monkeypatch):
     service.network_received.connect(emitted.append)
 
     def fake_run(program, args, callback, timeout_ms=15000):
-        if program == "tailscale" and args == ["version"]:
-            callback(
-                CommandResult(
-                    program,
-                    tuple(args),
-                    -1,
-                    QProcess.ExitStatus.CrashExit,
-                    "",
-                    "No such file or directory",
-                    startup_error="No such file or directory",
-                )
-            )
-        elif program == "tailscale":
+        if program == "tailscale":
             callback(
                 CommandResult(
                     program,

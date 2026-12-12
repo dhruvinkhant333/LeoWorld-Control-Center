@@ -1,6 +1,5 @@
-from dataclasses import dataclass
 import re
-
+from dataclasses import dataclass
 
 VALID_THEMES = ("obsidian", "slate")
 VALID_REFRESH_INTERVALS = (5, 10, 15, 30, 60)

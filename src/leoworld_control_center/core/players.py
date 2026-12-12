@@ -1,10 +1,10 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import stat
 import uuid
+from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
 
@@ -52,7 +52,7 @@ _CHAT_PREFIX_RE = re.compile(r"\]:\s*<[^>]+>")
 def compute_offline_uuid(username: str) -> str:
     """Compute Minecraft's case-sensitive offline UUIDv3 for `username`."""
     digest = bytearray(
-        hashlib.md5(f"OfflinePlayer:{username}".encode("utf-8")).digest()
+        hashlib.md5(f"OfflinePlayer:{username}".encode()).digest()
     )
     digest[6] = (digest[6] & 0x0F) | 0x30
     digest[8] = (digest[8] & 0x3F) | 0x80

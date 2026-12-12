@@ -1,10 +1,10 @@
-from datetime import datetime
 import json
 import os
-from pathlib import Path
 import tempfile
 import time
-from typing import Callable
+from collections.abc import Callable
+from datetime import datetime
+from pathlib import Path
 
 from PySide6.QtCore import QObject, QStandardPaths, Signal
 

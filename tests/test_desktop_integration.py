@@ -1,20 +1,20 @@
-from pathlib import Path
 import os
 import shutil
 import subprocess
+from pathlib import Path
 
 from leoworld_control_center import APP_ID, __version__
 from leoworld_control_center.app import configure_application, resolve_app_icon
 
 
 def test_app_version_and_desktop_metadata(qapp):
-    assert __version__ == "0.2.0"
+    assert __version__ == "0.3.0"
     assert APP_ID == "org.leoworld.ControlCenter"
 
     icon = configure_application(qapp)
     assert qapp.desktopFileName() == APP_ID
     assert qapp.applicationName() == "LeoWorld Control Center"
-    assert qapp.applicationVersion() == "0.2.0"
+    assert qapp.applicationVersion() == "0.3.0"
     assert not icon.isNull()
     assert not resolve_app_icon().isNull()
 

@@ -2,11 +2,10 @@
 
 ---
 
-## 1. Public Repository Origin & Branching Model
+## 1. Branching Model
 
-- **Sanitized Public Snapshot:** This public repository begins from a clean, sanitized initial snapshot on `main`, while earlier private development history (`v0.1.0`–`v0.2.0`) remains preserved locally in the original private development repository.
-- **`main` *(Target Stable Branch)*:** Protected integration branch for reviewed, CI-passing releases.
-- **Feature & Fix Branches:** Focused branches per milestone or defect (`feature/<topic>`, `fix/<issue>`, `docs/<topic>`).
+- **`main` *(Target Stable Branch)*:** Protected primary integration branch once public GitHub workflow is active.
+- **Feature & Fix Branches:** Focused branches per milestone or defect (`feature/v0.3-secure-remote-platform`, `fix/<issue>`, `docs/<topic>`).
 - **No History Rewriting on Shared Branches:** Never run `reset --hard`, `clean -fd`, `rebase`, or `push --force` without explicit owner authorization.
 
 ## 2. Pull Request & Review Gate
@@ -27,4 +26,4 @@ Use clear, scoped messages describing *what* changed and *why*:
 ## 4. Release & Licensing Policy
 
 - Releases are milestone-driven (`v0.3`, `v0.4`, …) with synchronized [`CHANGELOG.md`](../../CHANGELOG.md), `pyproject.toml`, `__init__.py`, and AppStream metadata updates approved explicitly by the owner.
-- **License Governance:** Software and bundled assets are licensed under **Apache License 2.0** (`Apache-2.0`; AppStream metadata `FSFAP`). Upstream runtime/dev dependencies (`PySide6`, `shiboken6`, `pytest`, etc.) remain governed by their respective licenses.
+- **License Governance:** Current release (`v0.3.0+`) is licensed under the MIT License ([`LICENSE`](../../LICENSE), Copyright (c) 2026 LeoWorld); earlier public snapshots (`0d5db21`–`822f485`) retain their original `Apache-2.0` license terms. Do not alter license metadata without owner approval.

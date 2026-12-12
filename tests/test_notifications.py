@@ -1,6 +1,6 @@
 import time
 
-from PySide6.QtCore import QCoreApplication
+from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from leoworld_control_center.core.backup_verify import BackupVerificationService
@@ -12,9 +12,9 @@ from leoworld_control_center.core.notifications import (
 from leoworld_control_center.core.settings import SettingsManager
 from leoworld_control_center.models.backup_status import (
     BackupEntry,
+    BackupInventory,
     BackupRunRecord,
     BackupServiceStatus,
-    BackupInventory,
 )
 from leoworld_control_center.models.diagnostics import (
     NetworkStatus,
@@ -23,7 +23,10 @@ from leoworld_control_center.models.diagnostics import (
     StorageStatus,
 )
 from leoworld_control_center.models.notifications import NotificationPreferences
-from leoworld_control_center.models.performance import OverloadIncident, OverloadSeverity
+from leoworld_control_center.models.performance import (
+    OverloadIncident,
+    OverloadSeverity,
+)
 from leoworld_control_center.models.server_status import ServerStatus
 from leoworld_control_center.models.settings import AppSettings
 from leoworld_control_center.ui.main_window import MainWindow
@@ -43,6 +46,38 @@ def test_sanitize_alert_text_redacts_secrets():
     assert "topsecret" not in cleaned
     assert "abc123" not in cleaned
     assert "[redacted]" in cleaned
+
+
+def test_sanitize_alert_text_multiarg_quoted_passphrases_and_filenames():
+    cases = [
+        ("User /register passOne1 passTwo2", ["passOne1", "passTwo2"]),
+        ("User /changepassword oldPass1 newPass2 confirmPass2", ["oldPass1", "newPass2", "confirmPass2"]),
+        ("User /LOGIN alice bobSecret99; retry", ["alice", "bobSecret99"]),
+        ("User /ChangePass old1 new2 | notice", ["old1", "new2"]),
+        ("Path config/OFFLINE-UTILS.JSON and Offline-Utils-Auth.Json", ["OFFLINE-UTILS.JSON", "Offline-Utils-Auth.Json"]),
+        ('Config password="my multi word pass" api_key=key987', ["my multi word pass", "key987"]),
+        ("Auth passphrase=correct horse battery staple, done", ["correct horse battery staple"]),
+        ("Header Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig", ["eyJhbGciOiJIUzI1NiJ9.payload.sig"]),
+        ("Key TSKEY-auth-Upper99", ["TSKEY-auth-Upper99"]),
+    ]
+    for raw, secrets in cases:
+        cleaned = sanitize_alert_text(raw)
+        for secret in secrets:
+            assert secret not in cleaned, f"{secret!r} leaked in {cleaned!r}"
+        assert "[redacted]" in cleaned
+
+    # Trailing delimiters and subsequent lines preserve harmless context
+    multiline = "Player ran /login userA secretPassB\nServer stopped cleanly"
+    cleaned_multi = sanitize_alert_text(multiline)
+    assert "secretPassB" not in cleaned_multi
+    assert "Server stopped cleanly" in cleaned_multi
+
+    # Harmless notifications remain intact
+    harmless = (
+        "Less than 5.00 GiB free (2.00 GiB available) — "
+        "online-mode=false at 127.0.0.1:25565"
+    )
+    assert sanitize_alert_text(harmless) == harmless
 
 
 def test_notification_dedup_cooldown_and_recovery(monkeypatch):
@@ -267,8 +302,275 @@ def test_async_backup_verification_and_mainwindow_notifications_integration(
     window.update_server({"ActiveState": "inactive", "SubState": "dead"})
     assert window.overview_page.alerts_table.rowCount() == before_count
 
+    assert window.overview_page.clear_alerts_button.isEnabled() is True
     # Clear alerts hides card
     window.overview_page.clear_alerts_button.click()
     assert window.overview_page.alerts_card.isHidden() is True
 
     assert window.close() is True
+
+
+def test_notification_lifecycle_long_stop_unit_name_recovery_and_backup_runs(
+    tmp_path, monkeypatch
+):
+    _app = QApplication.instance() or QApplication([])
+    clock = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: clock[0])
+
+    svc = NotificationService(
+        preferences=NotificationPreferences(
+            desktop_notifications_enabled=False,
+            cooldown_seconds=300,
+        )
+    )
+    svc.set_tray_available_for_test(False)
+
+    # 1. Slow intentional stop (>30s, <240s / pending operation) must not false-alert
+    assert svc.evaluate_server_status(
+        ServerStatus(unit_name="custom-mc.service", active_state="active", sub_state="running")
+    ) is None
+    svc.mark_intentional_server_action("stop")
+    svc.set_intentional_operation_pending(True)
+    clock[0] += 120.0
+    assert svc.evaluate_server_status(
+        ServerStatus(unit_name="custom-mc.service", active_state="inactive", sub_state="dead")
+    ) is None
+    svc.set_intentional_operation_pending(False)
+
+    # Restart -> unexpected stop uses actual configured unit name
+    assert svc.evaluate_server_status(
+        ServerStatus(unit_name="custom-mc.service", active_state="active", sub_state="running")
+    ) is None
+    crash_alert = svc.evaluate_server_status(
+        ServerStatus(unit_name="custom-mc.service", active_state="inactive", sub_state="dead")
+    )
+    assert crash_alert is not None
+    assert "custom-mc.service" in crash_alert.message
+    assert "leoworld-26.4.service" not in crash_alert.message
+
+    # 2. Backup service: distinct failures, recovery, and re-failure
+    fail_a = BackupServiceStatus(
+        unit_name="custom-backup.service",
+        active_state="inactive",
+        sub_state="failed",
+        exec_main_status="1",
+        result="exit-code",
+        inactive_enter_timestamp="2026-12-12 04:00:00",
+    )
+    fail_b = BackupServiceStatus(
+        unit_name="custom-backup.service",
+        active_state="inactive",
+        sub_state="failed",
+        exec_main_status="1",
+        result="exit-code",
+        inactive_enter_timestamp="2026-12-12 05:00:00",
+    )
+    ok_svc = BackupServiceStatus(
+        unit_name="custom-backup.service",
+        active_state="inactive",
+        sub_state="dead",
+        exec_main_status="0",
+        result="success",
+        inactive_enter_timestamp="2026-12-12 06:00:00",
+    )
+    assert svc.evaluate_backup_service(fail_a) is not None
+    assert svc.evaluate_backup_service(fail_a) is None
+    b2 = svc.evaluate_backup_service(fail_b)
+    assert b2 is not None and "custom-backup.service" in b2.message
+    assert svc.evaluate_backup_service(ok_svc) is None
+    assert svc.evaluate_backup_service(fail_b) is not None
+
+    # 3. Backup inventory runs: consecutive distinct failures, recovery, and re-failure
+    inv_fail_1 = BackupInventory(
+        backup_root=str(tmp_path),
+        script_path=str(tmp_path / "backup"),
+        script_exists=True,
+        root_exists=True,
+        recent_runs=(
+            BackupRunRecord(timestamp="2026-12-12 04:00:00", status="Failed", summary="Disk full"),
+        ),
+    )
+    inv_fail_2 = BackupInventory(
+        backup_root=str(tmp_path),
+        script_path=str(tmp_path / "backup"),
+        script_exists=True,
+        root_exists=True,
+        recent_runs=(
+            BackupRunRecord(timestamp="2026-12-12 05:00:00", status="Failed", summary="IO error"),
+        ),
+    )
+    inv_ok = BackupInventory(
+        backup_root=str(tmp_path),
+        script_path=str(tmp_path / "backup"),
+        script_exists=True,
+        root_exists=True,
+        recent_runs=(
+            BackupRunRecord(timestamp="2026-12-12 06:00:00", status="Success", summary="OK"),
+        ),
+    )
+    assert svc.evaluate_backup_inventory(inv_fail_1) is not None
+    assert svc.evaluate_backup_inventory(inv_fail_1) is None
+    assert svc.evaluate_backup_inventory(inv_fail_2) is not None
+    assert svc.evaluate_backup_inventory(inv_ok) is None
+    assert svc.evaluate_backup_inventory(inv_fail_2) is not None
+
+    # 4. Overload repeat alert uses incident.updated_at and clears on RECOVERED
+    inc_start = OverloadIncident(
+        incident_id="cpu-1",
+        metric="cpu",
+        severity=OverloadSeverity.ELEVATED,
+        status="active",
+        started_at="2026-12-12 01:00:00",
+        updated_at="2026-12-12 01:00:00",
+        consecutive_samples=3,
+        peak_value_text="90.0%",
+        summary="CPU high",
+    )
+    inc_repeat = OverloadIncident(
+        incident_id="cpu-1",
+        metric="cpu",
+        severity=OverloadSeverity.CRITICAL,
+        status="active",
+        started_at="2026-12-12 01:00:00",
+        updated_at="2026-12-12 01:06:00",
+        consecutive_samples=6,
+        peak_value_text="98.0%",
+        summary="CPU still critical",
+    )
+    first_ov = svc.evaluate_overload_incident(inc_start)
+    assert first_ov is not None and first_ov.timestamp == "2026-12-12 01:00:00"
+    clock[0] += 305.0
+    rep_ov = svc.evaluate_overload_incident(inc_repeat)
+    assert rep_ov is not None and rep_ov.timestamp == "2026-12-12 01:06:00"
+
+    # MainWindow clears overload latch on RECOVERED as well as NORMAL
+    from leoworld_control_center.models.performance import PerformanceSnapshot
+
+    win = MainWindow(settings_manager=SettingsManager(config_path=tmp_path / "s.json"), auto_start=False)
+    win.notification_service.set_tray_available_for_test(False)
+    win._on_overload_alert(inc_start)
+    assert "perf:overload:cpu" in win.notification_service._active_conditions
+    win.update_performance(PerformanceSnapshot(overall_severity=OverloadSeverity.RECOVERED))
+    assert "perf:overload:cpu" not in win.notification_service._active_conditions
+    win.close()
+
+
+def test_tray_lifecycle_ephemeral_timing_menu_cleanup_and_quit_guard(
+    tmp_path, monkeypatch
+):
+    app = QApplication.instance() or QApplication([])
+    from PySide6.QtWidgets import QMenu, QSystemTrayIcon
+
+    created_trays = []
+
+    class FakeTray:
+        MessageIcon = QSystemTrayIcon.MessageIcon
+        ActivationReason = QSystemTrayIcon.ActivationReason
+
+        def __init__(self, parent=None):
+            self.parent_obj = parent
+            self.visible = False
+            self.menu = None
+            self.messages = []
+            self.supports = True
+            self.activated = _FakeSignal()
+            created_trays.append(self)
+
+        @staticmethod
+        def isSystemTrayAvailable():
+            return True
+
+        def setIcon(self, _icon):
+            pass
+
+        def setToolTip(self, _tip):
+            pass
+
+        def setContextMenu(self, menu):
+            self.menu = menu
+
+        def show(self):
+            self.visible = True
+
+        def hide(self):
+            self.visible = False
+
+        def isVisible(self):
+            return self.visible
+
+        def supportsMessages(self):
+            return self.supports
+
+        def showMessage(self, title, msg, icon, msecs):
+            self.messages.append((title, msg, icon, msecs))
+
+        def deleteLater(self):
+            pass
+
+    class _FakeSignal:
+        def __init__(self):
+            self._cbs = []
+
+        def connect(self, cb):
+            self._cbs.append(cb)
+
+    monkeypatch.setattr("leoworld_control_center.core.notifications.QSystemTrayIcon", FakeTray)
+
+    svc = NotificationService()
+    svc.set_tray_available_for_test(True)
+
+    # 1. Ephemeral fallback shows message WITHOUT synchronously hiding tray immediately
+    svc.configure(
+        NotificationPreferences(desktop_notifications_enabled=True, tray_icon_enabled=False)
+    )
+    ev = svc.evaluate_disk_space(storage=StorageStatus(available_bytes=1 * 1024 ** 3))
+    assert ev is not None
+    assert svc._notify_tray is not None
+    assert svc._notify_tray.isVisible() is True
+    assert svc._notify_hide_timer.isActive() is True
+    assert len(svc._notify_tray.messages) == 1
+    svc._hide_notify_tray()
+    assert svc._notify_tray.isVisible() is False
+
+    # 1b. Enabling persistent tray while ephemeral _notify_tray is active cleans up _notify_tray immediately (no duplicate icon)
+    ev2 = svc.evaluate_remote_access(
+        RemoteAccessAssessment(
+            state=RemoteAccessState.PUBLIC_EXPOSURE_DETECTED,
+            state_label="Funnel Active",
+            headline="Public Funnel detected",
+        )
+    )
+    assert ev2 is not None
+    assert svc._notify_tray is not None and svc._notify_tray.isVisible() is True
+    svc.configure(
+        NotificationPreferences(desktop_notifications_enabled=True, tray_icon_enabled=True)
+    )
+    assert svc._notify_tray is None
+    assert svc._notify_hide_timer.isActive() is False
+    assert svc.tray_active is True
+
+    # 2. Persistent tray creates menu and cleans it up cleanly without leaked top-level QMenus
+    svc.configure(
+        NotificationPreferences(desktop_notifications_enabled=True, tray_icon_enabled=True)
+    )
+    assert svc.tray_active is True
+    assert svc._tray_menu is not None
+    svc.teardown_tray()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    QCoreApplication.processEvents()
+    assert svc.tray_active is False
+    assert svc._tray_menu is None
+    leaked_menus = [w for w in app.topLevelWidgets() if isinstance(w, QMenu)]
+    assert leaked_menus == []
+
+    # 3. _quit_from_tray respects closeEvent guard when busy
+    win = MainWindow(settings_manager=SettingsManager(config_path=tmp_path / "s2.json"), auto_start=False)
+    quit_calls = []
+    monkeypatch.setattr(app, "quit", lambda: quit_calls.append(True))
+    monkeypatch.setattr(type(win.systemd), "operation_pending", property(lambda _s: True))
+    win._quit_from_tray()
+    assert quit_calls == []
+
+    monkeypatch.setattr(type(win.systemd), "operation_pending", property(lambda _s: False))
+    win._quit_from_tray()
+    assert quit_calls == [True]

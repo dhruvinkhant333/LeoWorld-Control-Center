@@ -26,6 +26,10 @@ class StoragePage(BasePage):
         )
 
         self.refresh_button = QPushButton("Refresh")
+        self.refresh_button.setAccessibleName("Refresh storage diagnostics")
+        self.refresh_button.setAccessibleDescription(
+            "Re-run read-only filesystem, Btrfs, and backup usage diagnostics."
+        )
         self.refresh_button.clicked.connect(self.refresh_requested.emit)
         self.header.add_action(self.refresh_button)
 
@@ -50,6 +54,10 @@ class StoragePage(BasePage):
         self.usage_badge = StatusBadge("Checking", "neutral")
         self.usage_card = Card("FILESYSTEM UTILIZATION", accessory=self.usage_badge)
         self.usage_bar = QProgressBar()
+        self.usage_bar.setAccessibleName("Filesystem utilization progress bar")
+        self.usage_bar.setAccessibleDescription(
+            "Percentage of disk capacity currently used on the host filesystem."
+        )
         self.usage_bar.setRange(0, 100)
         self.usage_bar.setValue(0)
         self.usage_card.body_layout.addWidget(self.usage_bar)
@@ -94,7 +102,7 @@ class StoragePage(BasePage):
         )
 
         if status.usage_percent is not None:
-            pct = max(0, min(100, int(round(status.usage_percent))))
+            pct = max(0, min(100, round(status.usage_percent)))
             self.usage_bar.setValue(pct)
             self.usage_bar.setFormat(f"{status.usage_percent:.1f}% used")
             tone = "success"

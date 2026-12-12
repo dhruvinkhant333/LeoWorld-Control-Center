@@ -151,7 +151,7 @@ def test_redact_sensitive_text_handles_mixed_case_whitespace_and_multiline():
         "[12:00:01] [Server thread/INFO]: PlayerOne issued server command: /LOGIN   MixSecret_1!\n"
         "[12:00:02] [Server thread/INFO]: PlayerTwo issued server command: /ReGiStEr\tRegPass1  RegPass1\n"
         "[12:00:03] [Server thread/INFO]: PlayerOne issued server command: /ChangePassword   OldPass99   NewPass99\n"
-        "[12:00:04] [Server thread/INFO]: Embedded notice /login \"quoted pass\" done\n"
+        '[12:00:04] [Server thread/INFO]: Embedded notice /login "quoted pass" done\n'
         "[12:00:05] [Server thread/INFO]: Saved chunks cleanly\n"
     )
     cleaned = redact_sensitive_text(raw)
@@ -183,11 +183,11 @@ def test_journal_history_and_live_follow_redact_before_ui(qapp, monkeypatch):
     ]
 
     def fake_run(program, args, callback, timeout_ms=15000):
-        stdout = "\n".join([
-            "2026-12-11T21:00:00+05:30 mc-host java[1]: [INFO]: World loaded",
-            "2026-12-11T21:00:01+05:30 mc-host java[1]: [INFO]: PlayerOne issued server command: /login HistPass_1",
-            "2026-12-11T21:00:02+05:30 mc-host java[1]: [INFO]: PlayerTwo issued server command: /Register   RegSecret_2   RegConfirm_2",
-        ])
+        stdout = (
+            "2026-12-11T21:00:00+05:30 mc-host java[1]: [INFO]: World loaded\n"
+            "2026-12-11T21:00:01+05:30 mc-host java[1]: [INFO]: PlayerOne issued server command: /login HistPass_1\n"
+            "2026-12-11T21:00:02+05:30 mc-host java[1]: [INFO]: PlayerTwo issued server command: /Register   RegSecret_2   RegConfirm_2"
+        )
         callback(
             CommandResult(
                 program=program,

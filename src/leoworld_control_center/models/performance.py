@@ -1,6 +1,6 @@
+import math
 from dataclasses import dataclass, field
 from enum import StrEnum
-import math
 
 
 class OverloadSeverity(StrEnum):

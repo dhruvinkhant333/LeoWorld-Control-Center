@@ -24,13 +24,13 @@ from leoworld_control_center.models.backup_status import (
     BackupServiceStatus,
     BackupTimerStatus,
 )
-from leoworld_control_center.models.notifications import AlertEvent
 from leoworld_control_center.models.diagnostics import (
     NetworkStatus,
     RemoteAccessAssessment,
     RemoteAccessState,
     StorageStatus,
 )
+from leoworld_control_center.models.notifications import AlertEvent
 from leoworld_control_center.models.performance import (
     OverloadSeverity,
     PerformanceSnapshot,
@@ -71,6 +71,9 @@ class OverviewPage(BasePage):
 
         self.refresh_button = QPushButton("Refresh")
         self.refresh_button.setAccessibleName("Refresh dashboard")
+        self.refresh_button.setAccessibleDescription(
+            "Refresh server, player, backup, storage, and network diagnostics."
+        )
         self.refresh_button.clicked.connect(self.refresh_requested.emit)
         self.header.add_action(self.refresh_button)
 
@@ -114,12 +117,21 @@ class OverviewPage(BasePage):
         controls.setSpacing(10)
         self.start_button = QPushButton("Start")
         self.start_button.setAccessibleName("Start Minecraft server")
+        self.start_button.setAccessibleDescription(
+            "Prompt for confirmation and start the managed Minecraft server service."
+        )
         self.start_button.setProperty("variant", "primary")
         self.stop_button = QPushButton("Stop")
         self.stop_button.setAccessibleName("Stop Minecraft server")
+        self.stop_button.setAccessibleDescription(
+            "Prompt for confirmation and stop the managed Minecraft server service."
+        )
         self.stop_button.setProperty("variant", "danger")
         self.restart_button = QPushButton("Restart")
         self.restart_button.setAccessibleName("Restart Minecraft server")
+        self.restart_button.setAccessibleDescription(
+            "Prompt for confirmation and restart the managed Minecraft server service."
+        )
 
         self.start_button.clicked.connect(lambda: self.control_requested.emit("start"))
         self.stop_button.clicked.connect(lambda: self.control_requested.emit("stop"))
@@ -194,6 +206,9 @@ class OverviewPage(BasePage):
         self.alerts_card = Card("RECENT ALERTS", accessory=self.alerts_badge)
         self.alerts_table = QTableWidget()
         self.alerts_table.setAccessibleName("Recent server and host alerts")
+        self.alerts_table.setAccessibleDescription(
+            "Read-only table of recent sanitized server, backup, storage, network, and performance alerts."
+        )
         configure_readonly_table(
             self.alerts_table,
             ["Time", "Severity", "Alert", "Summary"],
@@ -209,6 +224,9 @@ class OverviewPage(BasePage):
         alert_actions = QHBoxLayout()
         self.clear_alerts_button = QPushButton("Clear Alerts")
         self.clear_alerts_button.setAccessibleName("Clear recent alert history")
+        self.clear_alerts_button.setAccessibleDescription(
+            "Clear recorded alerts from the in-app recent alerts list."
+        )
         self.clear_alerts_button.clicked.connect(self.clear_alerts_requested.emit)
         alert_actions.addStretch()
         alert_actions.addWidget(self.clear_alerts_button)

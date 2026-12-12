@@ -22,4 +22,4 @@ If you discover a security or privacy vulnerability (such as command injection, 
 
 ## Supported Versions
 
-Currently maintained development line: `v0.2.0` (`feature/v0.3-secure-remote-platform` in review). Older milestones (`v0.1.0`) do not receive patches.
+Currently maintained development line: `v0.3.0` release candidate on `main`. Older milestones (`v0.1.0`) do not receive patches.

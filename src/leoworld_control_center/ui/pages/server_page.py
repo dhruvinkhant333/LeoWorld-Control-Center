@@ -38,6 +38,10 @@ class ServerPage(BasePage):
         )
 
         self.refresh_button = QPushButton("Refresh")
+        self.refresh_button.setAccessibleName("Refresh server status")
+        self.refresh_button.setAccessibleDescription(
+            "Re-query systemd unit status, process health, and server configuration."
+        )
         self.refresh_button.clicked.connect(self.refresh_requested.emit)
         self.header.add_action(self.refresh_button)
 
@@ -57,10 +61,22 @@ class ServerPage(BasePage):
         buttons = QHBoxLayout()
         buttons.setSpacing(10)
         self.start_button = QPushButton("Start Server")
+        self.start_button.setAccessibleName("Start Minecraft server")
+        self.start_button.setAccessibleDescription(
+            "Prompt for confirmation and start the managed systemd server unit."
+        )
         self.start_button.setProperty("variant", "primary")
         self.stop_button = QPushButton("Graceful Stop")
+        self.stop_button.setAccessibleName("Stop Minecraft server gracefully")
+        self.stop_button.setAccessibleDescription(
+            "Prompt for confirmation and stop the managed systemd server unit gracefully."
+        )
         self.stop_button.setProperty("variant", "danger")
         self.restart_button = QPushButton("Restart Server")
+        self.restart_button.setAccessibleName("Restart Minecraft server")
+        self.restart_button.setAccessibleDescription(
+            "Prompt for confirmation and restart the managed systemd server unit."
+        )
 
         self.start_button.clicked.connect(lambda: self.control_requested.emit("start"))
         self.stop_button.clicked.connect(lambda: self.control_requested.emit("stop"))

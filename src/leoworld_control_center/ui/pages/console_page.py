@@ -50,19 +50,39 @@ class ConsolePage(BasePage):
 
         self.follow_button = QPushButton("Follow Live")
         self.follow_button.setCheckable(True)
+        self.follow_button.setAccessibleName("Follow live console logs")
+        self.follow_button.setAccessibleDescription(
+            "Toggle live streaming of new systemd journal lines."
+        )
         self.follow_button.clicked.connect(self._on_follow_clicked)
 
         self.pause_button = QPushButton("Pause")
         self.pause_button.setCheckable(True)
+        self.pause_button.setAccessibleName("Pause console output")
+        self.pause_button.setAccessibleDescription(
+            "Pause appending incoming log lines to the visible viewer without stopping the stream."
+        )
         self.pause_button.clicked.connect(self._on_pause_clicked)
 
         self.reload_button = QPushButton("Reload History")
+        self.reload_button.setAccessibleName("Reload journal history")
+        self.reload_button.setAccessibleDescription(
+            "Fetch recent read-only journal history lines from systemd."
+        )
         self.reload_button.clicked.connect(self.reload_requested.emit)
 
         self.scroll_bottom_button = QPushButton("Scroll to Latest")
+        self.scroll_bottom_button.setAccessibleName("Scroll console to latest line")
+        self.scroll_bottom_button.setAccessibleDescription(
+            "Jump the log viewer scrollbar to the most recent buffered entry."
+        )
         self.scroll_bottom_button.clicked.connect(self.scroll_to_latest)
 
         self.clear_button = QPushButton("Clear View")
+        self.clear_button.setAccessibleName("Clear console display buffer")
+        self.clear_button.setAccessibleDescription(
+            "Clear only the visible console buffer without modifying systemd journal files."
+        )
         self.clear_button.setToolTip("Clears only the visible UI buffer; never touches journal files.")
         self.clear_button.clicked.connect(self.clear_view)
 
@@ -74,6 +94,10 @@ class ConsolePage(BasePage):
         toolbar.addStretch()
 
         self.search_input = QLineEdit()
+        self.search_input.setAccessibleName("Filter live console logs")
+        self.search_input.setAccessibleDescription(
+            "Case-insensitive text filter applied to buffered console log lines."
+        )
         self.search_input.setPlaceholderText("Filter visible logs...")
         self.search_input.setClearButtonEnabled(True)
         self.search_input.setMaximumWidth(260)
@@ -84,6 +108,10 @@ class ConsolePage(BasePage):
 
         self.log_output = QPlainTextEdit()
         self.log_output.setObjectName("logViewer")
+        self.log_output.setAccessibleName("Server journal log output")
+        self.log_output.setAccessibleDescription(
+            "Read-only systemd journal viewer for the managed Minecraft server."
+        )
         self.log_output.setReadOnly(True)
         self.log_output.setMinimumHeight(380)
         self.log_output.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
