@@ -3,9 +3,7 @@
   <id>org.leoworld.ControlCenter</id>
   <metadata_license>FSFAP</metadata_license>
   <project_license>MIT</project_license>
-  <!-- Pending owner decision before publication:
-       <url type="homepage">...</url>
-  -->
+  <url type="homepage">https://github.com/dhruvinkhant333/LeoWorld-Control-Center</url>
   <developer id="org.leoworld">
     <name>LeoWorld</name>
   </developer>

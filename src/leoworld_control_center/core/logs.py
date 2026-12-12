@@ -1,6 +1,10 @@
 from PySide6.QtCore import QObject, QProcess, Signal
 
-from leoworld_control_center.core.process import AsyncCommandRunner, CommandResult
+from leoworld_control_center.core.process import (
+    AsyncCommandRunner,
+    CommandResult,
+    redact_sensitive_text,
+)
 from leoworld_control_center.core.systemd import SERVER_UNIT
 
 DEFAULT_LOG_LIMIT = 500
@@ -71,14 +75,16 @@ class JournalLogClient(QObject):
             self._history_in_flight = False
             if result.succeeded:
                 lines = [
-                    line.rstrip("\r")
+                    redact_sensitive_text(line.rstrip("\r"))
                     for line in result.stdout.splitlines()
                     if line.strip()
                 ]
                 self.history_loaded.emit(lines)
             else:
                 self.error_occurred.emit(
-                    result.stderr.strip() or "Unable to read server journal."
+                    redact_sensitive_text(
+                        result.stderr.strip() or "Unable to read server journal."
+                    )
                 )
 
         return self._runner.run("journalctl", args, complete)
@@ -103,7 +109,9 @@ class JournalLogClient(QObject):
                 self._stdout_buffer, chunk
             )
             if lines:
-                self.lines_received.emit(lines)
+                self.lines_received.emit(
+                    [redact_sensitive_text(line) for line in lines]
+                )
 
         def on_finished(code: int, status: QProcess.ExitStatus) -> None:
             was_stopping = self._stopping_follow
@@ -112,7 +120,9 @@ class JournalLogClient(QObject):
             ).strip()
 
             if self._stdout_buffer.strip():
-                self.lines_received.emit([self._stdout_buffer.strip()])
+                self.lines_received.emit(
+                    [redact_sensitive_text(self._stdout_buffer.strip())]
+                )
                 self._stdout_buffer = ""
 
             if process is self._follow_process:
@@ -126,7 +136,9 @@ class JournalLogClient(QObject):
                 code != 0 or status != QProcess.ExitStatus.NormalExit
             ):
                 self.error_occurred.emit(
-                    stderr or f"journalctl follow exited with code {code}."
+                    redact_sensitive_text(stderr)
+                    if stderr
+                    else f"journalctl follow exited with code {code}."
                 )
 
         def on_error(error: QProcess.ProcessError) -> None:

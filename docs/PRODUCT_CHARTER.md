@@ -9,7 +9,7 @@
 - **Architecture:** Local-first, modular, capability-driven
 - **Audience:** Personal Minecraft server owners and the wider server-management community
 - **Management Model:** Full management through controlled, explicitly authorized interfaces
-- **License Status:** MIT ([`LICENSE`](../LICENSE), Copyright (c) 2026 LeoWorld)
+- **License Status:** MIT ([`LICENSE`](../LICENSE), Copyright (c) 2026 LeoWorld); earlier public snapshots (`0d5db21`–`822f485`) remain under their original `Apache-2.0` terms
 
 ---
 

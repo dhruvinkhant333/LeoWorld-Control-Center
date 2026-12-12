@@ -2,9 +2,9 @@
 
 All notable changes to **LeoWorld Control Center** are documented in this file.
 
-> **Governance Note:** Released entries correspond to committed tags/baselines (`0.1.0`, `0.2.0`). Work under `0.3.0 (Prepared)` reflects the active `v0.3` implementation on `feature/v0.3-secure-remote-platform`, which has prepared release metadata (`MIT` license approved with [`LICENSE`](LICENSE) under `LeoWorld`) and remains pending public-history construction, commit, tag, and owner publication approval.
+> **Governance Note:** Released entries correspond to committed tags/baselines (`0.1.0`, `0.2.0`). Work under `0.3.0 (Prepared)` reflects the reconciled `v0.3.0` release candidate on `main` licensed under the **MIT License** ([`LICENSE`](LICENSE), Copyright (c) 2026 LeoWorld). Earlier public repository snapshots (`0d5db21`–`822f485`) were distributed under `Apache-2.0` and retain their original license terms for those snapshots.
 
-## [0.3.0] - Prepared (Pending Owner Commit, Tag & Public History)
+## [0.3.0] - Prepared (Pending Owner Push & Release Tag)
 
 ### Stage 1 — Remote Access Foundation (Read-Only)
 - Added `RemoteAccessAssessment` and `RemoteAccessState` typed posture classification in `models/diagnostics.py` and `core/remote_access.py`.
@@ -30,9 +30,11 @@ All notable changes to **LeoWorld Control Center** are documented in this file.
 - Upgraded `BackupVerificationService.verify_entries_async()` to run snapshot checks off the Qt UI thread using a single-worker `QThreadPool`.
 - Extended `AppSettings` (`models/settings.py`) and `SettingsPage` with backward-compatible notification preferences, updated page keyboard shortcuts (`Alt+1`–`Alt+0`, `Ctrl+R`, `F5`), and integrated a collapsible Recent Alerts card into `OverviewPage`.
 
-### Repository Foundation & GitHub Readiness
+### Repository Foundation, Security Hardening & GitHub Readiness
 - Added structured documentation under `docs/` (Product Charter/Roadmap/Requirements, Architecture specs, Compatibility Matrix, Engineering Journal, Python Skill Matrix, and ADRs).
-- Added community/CI scaffolding (`CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `AGENTS.md`, GitHub issue/PR templates, and `.github/workflows/{tests,lint,build}.yml`).
+- Added community/CI scaffolding (`CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `AGENTS.md`, GitHub issue/PR templates, and `.github/workflows/{tests,lint,build}.yml` with `contents: read` permissions and SHA-pinned GitHub Actions).
+- Added `redact_sensitive_text()` across live and historical `journalctl` output (`core/logs.py`) and hardened `scripts/install-desktop.sh` against symlink targets and `Exec=` metacharacters.
+- Replaced hardcoded static server runtime/limit strings in `OverviewPage` and `ServerPage` with dynamic SLP/process/config values, and completed public repository URLs and AppStream metadata (`org.leoworld.ControlCenter.metainfo.xml`).
 
 ---
 

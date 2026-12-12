@@ -1,8 +1,8 @@
 # Milestone Report: `v0.3` Implementation Review (Stages 1–5)
 
-- **Release Stage:** `v0.3.0` public staging preparation (`main` initialized without private history)
-- **Review Status:** **Prepared** (Stage 5 accepted; MIT `LICENSE` and `LeoWorld` developer metadata aligned; pending homepage URL, commit, and tag)
-- **Automated Test Verification:** `QT_QPA_PLATFORM=offscreen .venv/bin/pytest -q` → **127 passed** (0 failures, 0 skipped); `.venv/bin/python -m compileall -q src tests` → exit `0`; `git diff --check` → exit `0`.
+- **Release Stage:** `v0.3.0` reconciled public release candidate (`main` merging `0d5db21`–`822f485` with `e0f9859`)
+- **Review Status:** **Prepared** (Stage 5 accepted; `MIT` `LICENSE` (`Copyright (c) 2026 LeoWorld`, preserving `Apache-2.0` on `0d5db21`–`822f485`), `LeoWorld` developer identity, and public homepage URLs integrated; pending owner push and tag authorization)
+- **Automated Test Verification:** `QT_QPA_PLATFORM=offscreen .venv/bin/pytest -q` → **131 passed** *(see post-reconciliation verification run)*; `.venv/bin/python -m compileall -q src tests` → exit `0`; `git diff --check` → exit `0`.
 
 ---
 
@@ -21,5 +21,5 @@
 ## Remaining Limitations & Release Gates
 
 1. **Live KDE Wayland Tray Interaction:** Headless Qt tests pass under `QT_QPA_PLATFORM=offscreen`; live Plasma `StatusNotifierItem` popup rendering has not been visually exercised.
-2. **Pending Homepage URL Gate:** `packaging/org.leoworld.ControlCenter.metainfo.xml` omits `<url type="homepage">` until the public repository URL is finalized (`appstreamcli validate --no-net` reports `url-homepage-missing`).
+2. **License Transition Documented:** `v0.3.0` adopts the owner-approved `MIT` license (`Copyright (c) 2026 LeoWorld`) while preserving `Apache-2.0` on historical public snapshots `0d5db21`–`822f485`.
 3. **Host Infrastructure Gates Unexecuted:** Tailscale Serve TCP activation (`--tcp=25565`), `leoworld-backup` `:25565` live compatibility test, Tailnet Grants policy, and `white-list=true` enforcement remain intentionally disabled until explicit owner execution.

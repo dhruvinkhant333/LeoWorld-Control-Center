@@ -26,4 +26,4 @@ Use clear, scoped messages describing *what* changed and *why*:
 ## 4. Release & Licensing Policy
 
 - Releases are milestone-driven (`v0.3`, `v0.4`, …) with synchronized [`CHANGELOG.md`](../../CHANGELOG.md), `pyproject.toml`, `__init__.py`, and AppStream metadata updates approved explicitly by the owner.
-- **License Governance:** Licensed under the MIT License ([`LICENSE`](../../LICENSE)); do not alter license metadata without owner approval.
+- **License Governance:** Current release (`v0.3.0+`) is licensed under the MIT License ([`LICENSE`](../../LICENSE), Copyright (c) 2026 LeoWorld); earlier public snapshots (`0d5db21`–`822f485`) retain their original `Apache-2.0` license terms. Do not alter license metadata without owner approval.

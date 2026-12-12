@@ -2,8 +2,8 @@
 
 Local-first desktop management and diagnostics platform for Minecraft servers on Fedora Linux / KDE Plasma, built with Python, PySide6 (Qt 6), and systemd user services.
 
-> **Current Status:** `v0.2.0` is the latest committed release. `v0.3.0` (Stages 1–5: Remote Access Diagnostics, Player & Offline Identity Visibility, Performance History & Overload Alerts, Backup Verification & Restore Preflight, Desktop Notifications & Async UX) is implemented and release-prepared on `feature/v0.3-secure-remote-platform`, pending owner review, sanitized public-history construction, commit, tag, and publication (not yet publicly released).
-> **License:** MIT ([`LICENSE`](LICENSE), Copyright (c) 2026 LeoWorld).
+> **Current Status:** `v0.2.0` is the prior committed baseline. `v0.3.0` (Stages 1–5: Remote Access Diagnostics, Player & Offline Identity Visibility, Performance History & Overload Alerts, Backup Verification & Restore Preflight, Desktop Notifications & Async UX) is prepared on `main` with reconciled public hardening, pending final release push and tag.
+> **License:** MIT ([`LICENSE`](LICENSE), Copyright (c) 2026 LeoWorld). Earlier public repository snapshots (`0d5db21`–`822f485`) were distributed under `Apache-2.0` and retain their original license terms; see [Licensing & Third-Party Dependencies](#licensing--third-party-dependencies) below.
 
 ## What It Does
 
@@ -35,10 +35,11 @@ LeoWorld Control Center monitors and safely manages an existing `systemd --user`
 
 ## Installation & Development Setup
 
-Public repository clone instructions are pending publication (no public remote is configured yet). From a local checkout on Fedora Linux (reusing Fedora's system Qt 6 / PySide6 installation):
+On Fedora Linux (reusing Fedora's system Qt 6 / PySide6 installation):
 
 ```bash
-cd /path/to/LeoWorld-Control-Center
+git clone https://github.com/dhruvinkhant333/LeoWorld-Control-Center.git
+cd LeoWorld-Control-Center
 python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
 pip install --no-build-isolation --no-deps -e .
@@ -125,3 +126,14 @@ Details: [`docs/PRODUCT_CHARTER.md`](docs/PRODUCT_CHARTER.md) · [`docs/PRODUCT_
 - Product: [`docs/PRODUCT_CHARTER.md`](docs/PRODUCT_CHARTER.md) · [`docs/PRODUCT_ROADMAP.md`](docs/PRODUCT_ROADMAP.md) · [`docs/PRODUCT_REQUIREMENTS.md`](docs/PRODUCT_REQUIREMENTS.md)
 - Architecture: [`docs/architecture/SYSTEM_ARCHITECTURE.md`](docs/architecture/SYSTEM_ARCHITECTURE.md) · [`docs/architecture/SECURITY_MODEL.md`](docs/architecture/SECURITY_MODEL.md) · [`docs/REMOTE_ACCESS_ARCHITECTURE.md`](docs/REMOTE_ACCESS_ARCHITECTURE.md)
 - Development & Portfolio: [`docs/development/PYTHON_SKILL_MATRIX.md`](docs/development/PYTHON_SKILL_MATRIX.md) · [`docs/development/ENGINEERING_JOURNAL.md`](docs/development/ENGINEERING_JOURNAL.md) · [`docs/development/PROJECT_HANDOFF.md`](docs/development/PROJECT_HANDOFF.md)
+
+## Licensing & Third-Party Dependencies
+
+- **Current Release (`v0.3.0+`):** LeoWorld Control Center source code and bundled application assets are licensed under the **MIT License** ([`LICENSE`](LICENSE), Copyright (c) 2026 LeoWorld).
+- **Historical Public Snapshots:** Earlier public repository snapshots (`0d5db21`–`822f485`) were distributed under the **Apache License 2.0** (`Apache-2.0`); existing distributions of those snapshots retain their original `Apache-2.0` license terms.
+- **AppStream Documentation Metadata:** `packaging/org.leoworld.ControlCenter.metainfo.xml` uses `<metadata_license>FSFAP</metadata_license>` while declaring `<project_license>MIT</project_license>` for the current application release.
+- **Third-Party Runtime Dependency (`PySide6` / `shiboken6` / Qt 6):**
+  - `PySide6` (`>= 6.6`; verified `6.11.2`) and `shiboken6` are distributed under `LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`.
+  - LeoWorld Control Center imports Qt modules dynamically (`QtCore`, `QtGui`, `QtWidgets`, `QtNetwork`) and does not bundle Qt binaries or import GPL-only Qt modules.
+  - Choosing `MIT` for LeoWorld Control Center does **not** alter or eliminate third-party Qt / PySide6 license obligations. Source-level distribution relies on dynamic system/venv PySide6 imports; if bundled standalone binaries (e.g., AppImage/Flatpak/frozen archives containing Qt libraries) are ever distributed in the future, downstream packaging must satisfy all applicable LGPL-3.0 / Qt notice and relinking obligations.
+- **Development & Test Dependencies (not shipped with runtime):** `pytest` (`MIT`), `pluggy` (`MIT`), `iniconfig` (`MIT`), `packaging` (`Apache-2.0 OR BSD-2-Clause`), and `Pygments` (`BSD-2-Clause`).

@@ -1,3 +1,4 @@
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -32,6 +33,42 @@ def format_bytes(num_bytes: int | None) -> str:
             return f"{value:.2f} {unit}"
         value /= 1024.0
     return f"{num_bytes} B"
+
+
+_AUTH_COMMAND_PATTERNS = (
+    # Match `/login <arg>` (1 arg) and `/register` / `/changepassword` (1-2 args)
+    # on a single line without consuming newlines or unrelated trailing text.
+    re.compile(
+        r"(?i)(?<![A-Za-z0-9_/])(/login)(?:[ \t]+(?:\"[^\"\r\n]+\"|'[^'\r\n]+'|[^\s\r\n]+))"
+    ),
+    re.compile(
+        r"(?i)(?<![A-Za-z0-9_/])(/(?:register|changepassword))(?:[ \t]+(?:\"[^\"\r\n]+\"|'[^'\r\n]+'|[^\s\r\n]+)){1,2}"
+    ),
+)
+_TSKEY_PATTERN = re.compile(r"tskey-[A-Za-z0-9_-]+")
+_AUTH_FILE_PATTERN = re.compile(r"offline-utils-auth\.json")
+_SECRET_KV_PATTERN = re.compile(
+    r"(?i)\b(password|secret|token|apikey)(\s*[:=]\s*)(?:\"[^\"\r\n]+\"|'[^'\r\n]+'|[^\s\r\n]+)"
+)
+
+
+def redact_sensitive_text(
+    text: str,
+    *,
+    collapse_whitespace: bool = False,
+    redact_auth_filenames: bool = False,
+) -> str:
+    """Redact authentication command secrets, tokens, and credential pairs in text."""
+    cleaned = text or ""
+    if collapse_whitespace:
+        cleaned = " ".join(cleaned.split())
+    for pattern in _AUTH_COMMAND_PATTERNS:
+        cleaned = pattern.sub(r"\1 [redacted]", cleaned)
+    cleaned = _TSKEY_PATTERN.sub("[redacted]", cleaned)
+    if redact_auth_filenames:
+        cleaned = _AUTH_FILE_PATTERN.sub("[redacted]", cleaned)
+    cleaned = _SECRET_KV_PATTERN.sub(r"\1\2[redacted]", cleaned)
+    return cleaned
 
 
 @dataclass(frozen=True)

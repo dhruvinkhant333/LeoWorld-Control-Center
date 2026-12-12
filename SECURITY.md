@@ -17,9 +17,9 @@ Key security invariants documented in [`docs/SAFETY.md`](docs/SAFETY.md) and [`d
 If you discover a security or privacy vulnerability (such as command injection, symlink traversal, accidental secret disclosure, or unintended network exposure):
 
 - **Do not open a public GitHub issue with exploit details, host logs, or real configuration payloads.**
-- Contact the repository owner privately (or use GitHub Private Vulnerability Reporting once the repository is hosted).
+- Use GitHub Private Vulnerability Reporting at [`https://github.com/dhruvinkhant333/LeoWorld-Control-Center/security`](https://github.com/dhruvinkhant333/LeoWorld-Control-Center/security) (or contact the repository maintainer privately).
 - Include affected file/symbol, reproduction steps with synthetic data, impact assessment, and any suggested mitigation.
 
 ## Supported Versions
 
-Currently maintained development line: `v0.3.0` release metadata prepared on `feature/v0.3-secure-remote-platform` (based on committed `v0.2.0` baseline). Older milestones (`v0.1.0`) do not receive patches.
+Currently maintained development line: `v0.3.0` release candidate on `main`. Older milestones (`v0.1.0`) do not receive patches.

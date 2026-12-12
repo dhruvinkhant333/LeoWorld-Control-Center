@@ -140,13 +140,13 @@ class ServerPage(BasePage):
         )
         self.safety_kv.add_row(
             "versions",
-            "Minecraft / Fabric",
-            "Fabric 26.4 · Loader 0.20.1 · Fabric API 0.169.3+26.4 · OpenJDK 25",
+            "Server Runtime",
+            "Checking...",
         )
         self.safety_kv.add_row(
             "settings",
             "Configured Limits",
-            "Bind 127.0.0.1:25565 · Max 5 players · View 8 · Simulation 6",
+            "Checking...",
         )
         self.safety_kv.add_row(
             "auth_mode",
@@ -241,6 +241,15 @@ class ServerPage(BasePage):
             )
         else:
             self.players_tile.set_value("Unavailable", "")
+        runtime_parts = []
+        if health.slp_version:
+            runtime_parts.append(f"Minecraft {health.slp_version}")
+        if health.is_java and health.process_name:
+            runtime_parts.append(f"Java `{health.process_name}`")
+        self.safety_kv.set_value(
+            "versions",
+            " · ".join(runtime_parts) if runtime_parts else "Unavailable",
+        )
         self.health_kv.set_value("players_note", health.slp_note or "Unavailable")
 
     def update_players(self, inv: PlayerInventory) -> None:
@@ -265,6 +274,7 @@ class ServerPage(BasePage):
     def update_server_config(self, config: ServerConfigInfo) -> None:
         self.safety_kv.set_value("server_dir", config.server_dir)
         if not config.exists:
+            self.safety_kv.set_value("settings", "Unavailable")
             self.safety_kv.set_value("auth_mode", "Unavailable (server.properties not found)")
             self.auth_banner.hide()
             return

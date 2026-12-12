@@ -88,7 +88,7 @@ class OverviewPage(BasePage):
         self.server_kv.add_row("unit", "Systemd Unit", "leoworld-26.4.service")
         self.server_kv.add_row("pid", "Process ID")
         self.server_kv.add_row("started", "Started")
-        self.server_kv.add_row("endpoint", "Local Bind", "127.0.0.1:25565 (max 5 players)")
+        self.server_kv.add_row("endpoint", "Local Bind", "Checking...")
         self.server_kv.add_row("auth", "Player Auth (online-mode)", "Checking...")
         self.server_kv.add_row("load", "Load & Overload Status", "Checking...")
         self.server_card.body_layout.addWidget(self.server_kv)
@@ -182,7 +182,7 @@ class OverviewPage(BasePage):
         self.app_card = Card("APPLICATION & ENVIRONMENT")
         self.app_kv = KeyValueGrid()
         self.app_kv.add_row("version", "LeoWorld CC", f"v{__version__}")
-        self.app_kv.add_row("minecraft", "Server Runtime", "Fabric 26.4 · Loader 0.20.1 · OpenJDK 25")
+        self.app_kv.add_row("minecraft", "Server Runtime", "Checking...")
         self.app_kv.add_row(
             "platform",
             "Host Platform",
@@ -302,6 +302,16 @@ class OverviewPage(BasePage):
         else:
             self.players_tile.set_value("Unavailable", health.slp_note or "")
 
+        runtime_parts = []
+        if health.slp_version:
+            runtime_parts.append(f"Minecraft {health.slp_version}")
+        if health.is_java and health.process_name:
+            runtime_parts.append(f"Java {health.process_name}")
+        self.app_kv.set_value(
+            "minecraft",
+            " · ".join(runtime_parts) if runtime_parts else "Unavailable",
+        )
+
     def update_players(self, inv: PlayerInventory) -> None:
         if inv.data_state == PlayerDataState.CACHED_OFFLINE:
             self.players_tile.set_value(
@@ -365,6 +375,7 @@ class OverviewPage(BasePage):
 
     def update_server_config(self, config: ServerConfigInfo) -> None:
         if not config.exists:
+            self.server_kv.set_value("endpoint", "Unavailable")
             self.server_kv.set_value("auth", "Unavailable (server.properties not found)")
             self.auth_banner.hide()
             return

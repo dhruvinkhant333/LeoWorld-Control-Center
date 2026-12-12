@@ -5,20 +5,20 @@
 
 ---
 
-## 1. Verified Host Baseline
+## 1. Verified Reference Baseline
 
-Read-only inspection of the target Fedora Workstation host confirmed:
+Representative read-only baseline for a local-first Fedora Workstation host:
 
 - **Minecraft server (`leoworld-26.4.service`)**:
   - `server-ip=127.0.0.1`, `server-port=25565`
   - `ss -H -ltn 'sport = :25565'` shows listening solely on `[::ffff:127.0.0.1]:25565` (loopback).
-  - `online-mode=false`, `white-list=false`, `enforce-whitelist=false`, `max-players=5`.
-  - Local authentication relies on `offline-utils` (whose auth store is never read by LeoWorld CC).
-- **Tailscale (`1.106.4`)**:
+  - When `online-mode=false`, Mojang/Microsoft account verification is disabled; access control relies on host firewall isolation, whitelist configuration, and any active authentication mod.
+  - Local authentication may rely on a mod such as `offline-utils` (whose auth store is never read by LeoWorld CC).
+- **Tailscale (`tailscaled`)**:
   - Running on `tailscale0` with synthetic example addresses `100.64.0.10/32` and `fd00::10/128`.
-  - `tailscale serve status` reports `No serve config` (no Serve, no Funnel).
+  - Baseline inactive Serve output: `tailscale serve status` reports `No serve config` (no Serve, no Funnel).
 - **Host Firewall (`firewalld`)**:
-  - Active default zone `FedoraWorkstation` on `eth0` permits `1025-65535/tcp` and `1025-65535/udp`.
+  - Example default zone (`FedoraWorkstation` on `eth0`) permits `1025-65535/tcp` and `1025-65535/udp`.
 - **Backup Script Safety Guard (`~/.local/bin/leoworld-backup`)**:
   - Gracefully stops `leoworld-26.4.service` and **aborts the backup** if `ss -H -ltn 'sport = :25565'` matches any active listener before copying world data.
 

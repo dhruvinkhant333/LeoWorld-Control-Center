@@ -1,5 +1,8 @@
 name: Lint & Static Checks
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main, master, "feature/**", "fix/**", "docs/**"]
@@ -13,7 +16,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Install Freedesktop desktop validator
         run: |
@@ -21,7 +24,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends desktop-file-utils
 
       - name: Set up Python 3.13
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.13"
 
@@ -31,7 +34,7 @@ jobs:
       - name: Ruff fatal syntax & undefined-name checks
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ruff
+          python -m pip install "ruff==0.11.2"
           ruff check src tests --select E9,F63,F7,F82
 
       - name: AST security guardrail scan (no shell=True or sudo invocations)
