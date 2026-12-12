@@ -1,0 +1,6 @@
+# Placeholder URL pending GitHub repository creation (replace OWNER before publishing).
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability Disclosure
+    url: https://github.com/OWNER/LeoWorld-Control-Center/security
+    about: Please read SECURITY.md before reporting security or privacy issues. Do not post secrets or exploit details publicly.

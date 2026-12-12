@@ -1,0 +1,34 @@
+name: Feature Request
+description: Propose a capability, adapter, or UX enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or user goal
+      description: What server-management workflow would this improve?
+    validations:
+      required: true
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Product domain
+      options:
+        - Server Lifecycle & Profiles
+        - Server Adapters & Compatibility
+        - Player & Access Management
+        - Performance & Observability
+        - Backups & Recovery
+        - Networking & Privacy Profiles
+        - Gameplay Studio / Builder Mode
+        - Desktop UX & Accessibility
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Safety & authorization considerations
+      description: Does this require mutating server files, root privileges, or network exposure changes? How should confirmation/rollback work?
+    validations:
+      required: true

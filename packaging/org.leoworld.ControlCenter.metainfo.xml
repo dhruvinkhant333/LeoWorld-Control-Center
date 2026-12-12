@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.leoworld.ControlCenter</id>
+  <metadata_license>FSFAP</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <!-- <url type="homepage"> and <developer> pending GitHub repository creation -->
+  <name>LeoWorld Control Center</name>
+  <summary>Native Fedora KDE control center for the LeoWorld Minecraft server</summary>
+  <description>
+    <p>
+      LeoWorld Control Center (LeoWorld CC) is a local-first PySide6 desktop
+      application for monitoring and safely managing an existing systemd-based
+      Minecraft server, backup schedule, storage health, and private network status.
+    </p>
+  </description>
+  <launchable type="desktop-id">org.leoworld.ControlCenter.desktop</launchable>
+  <provides>
+    <binary>leoworld-cc</binary>
+  </provides>
+  <categories>
+    <category>System</category>
+    <category>Monitor</category>
+  </categories>
+  <releases>
+    <release version="0.2.0" date="2026-12-11">
+      <description>
+        <p>Desktop integration, enhanced server/backup diagnostics, and private remote-access architecture design.</p>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-12-11">
+      <description>
+        <p>Initial functional release with systemd lifecycle controls, live journal console, backups, storage, network, and settings pages.</p>
+      </description>
+    </release>
+  </releases>
+</component>
